@@ -1,6 +1,32 @@
 # Inside cargo-c4doc
 
-A coding agent reads Rust source and describes the architecture; cargo-c4doc checks the model and turns it into a linked guide. Follow that model from an author's request to generated documents, then explore how source analysis and view notation work. This example includes all seven supported view types to demonstrate the tool.
+A coding agent reads Rust source and describes the architecture. cargo-c4doc checks that model and turns it into a linked guide. This example covers all seven supported view types.
+
+## Start with your task
+
+### Prepare a first architecture guide
+
+You have a Rust checkout and need to explain its runtime boundaries to a new teammate.
+
+[How does code become an architecture guide?](context.md) → [What do I need to run?](containers.md)
+
+**Done when** you can identify what runs independently and which claims still need a source or an explicit assumption.
+
+### Update a guide without losing edits
+
+A source edit has made a citation stale, and the generated directory may contain handwritten changes.
+
+[What happens when I render a model?](render_flow.md) → [Where does the model get checked?](components.md)
+
+**Done when** you have reviewed the affected claims, preserved manual edits and verified the regenerated guide with render --check.
+
+### Investigate a missing Rust module
+
+A module you expected to see is missing from the Rust analysis.
+
+[Who selects the starting files for Rust analysis?](landscape.md) → [How does analysis reach the Rust modules?](code.md)
+
+**Done when** you can tell whether the expected target was selected and locate the module or the next diagnostic to investigate.
 
 ## Explore the architecture
 
@@ -12,7 +38,7 @@ Follow the views in order, or jump to the question you have.
 
 2. [What do I need to run?](containers.md) · Container
 
-   One Rust executable provides collection, comparison, validation, and rendering. Authors pass commands and models to the CLI and read its JSON or document output.
+   One Rust executable checks and renders the model. The analyze command also runs Cargo to find the project's packages and targets.
 
 3. [Where does the model get checked?](components.md) · Component
 
@@ -26,9 +52,9 @@ Follow the views in order, or jump to the question you have.
 
    The analyze function loads Cargo metadata and creates RustWalker state to traverse module files and collect syntax observations.
 
-6. [How would a broader system map begin?](landscape.md) · System landscape
+6. [Who selects the starting files for Rust analysis?](landscape.md) · System landscape
 
-   This minimal Landscape example contains cargo-c4doc and its author without selecting one system as the scope.
+   Cargo reports the available targets. cargo-c4doc selects the packages and production targets to explore before it follows any Rust module declarations.
 
 7. [How could a local CLI instance be shown?](deployment.md) · Deployment
 

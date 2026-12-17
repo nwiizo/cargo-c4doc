@@ -6,7 +6,7 @@ baseline before reviewing the difference. Store snapshots outside scanned inputs
 an artifact directory for durable baselines or `target/` for disposable local checks.
 
 ```sh
-cargo c4doc drift before-analysis.json after-analysis.json --model c4.json
+cargo c4doc drift before-analysis.json after-analysis.json --model docs/c4.json
 ```
 
 For browser, configuration, deployment, and other recognized text files, supply paired

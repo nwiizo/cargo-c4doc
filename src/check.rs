@@ -56,8 +56,15 @@ type Elements<'a> = BTreeMap<&'a str, &'a Element>;
 type SourceCache = BTreeMap<String, std::result::Result<(String, u64), String>>;
 
 pub fn validate(model: &Model, root: &Path) -> Report {
+    validate_model(model, Some(root))
+}
+
+/// A guide lookup must work with the last recorded ranges even after a source edit.
+pub(crate) fn validate_model(model: &Model, root: Option<&Path>) -> Report {
     let mut report = Report::default();
-    report.require(root.is_dir(), "root", "source root must be a directory");
+    if let Some(root) = root {
+        report.require(root.is_dir(), "root", "source root must be a directory");
+    }
     report.require(
         model.schema_version == 1,
         "schema_version",
@@ -273,6 +280,29 @@ pub fn validate(model: &Model, root: &Path) -> Report {
             used.insert(scope);
         }
     }
+    let mut jobs = BTreeSet::new();
+    for job in &model.jobs {
+        let loc = format!("job:{}", job.id);
+        report.require(valid_id(&job.id), &loc, "invalid job ID");
+        report.require(jobs.insert(&job.id), &loc, "duplicate job ID");
+        report.require(nonempty(&job.when), &loc, "when must describe a situation");
+        report.require(
+            nonempty(&job.goal),
+            &loc,
+            "goal must describe the reader's task",
+        );
+        report.require(
+            nonempty(&job.done_when),
+            &loc,
+            "done_when must describe how to check the result",
+        );
+        report.require(!job.views.is_empty(), &loc, "select at least one view");
+        let mut route = BTreeSet::new();
+        for id in &job.views {
+            report.require(view_ids.contains(id), &loc, format!("unknown view: {id}"));
+            report.require(route.insert(id), &loc, format!("duplicate view: {id}"));
+        }
+    }
     for element in &model.elements {
         // Ancestor boundaries of visible elements are also represented by the model.
         let is_ancestor = used
@@ -427,7 +457,7 @@ fn has_ancestor(id: &str, ancestor: &str, elements: &Elements<'_>) -> bool {
 
 fn validate_evidence(
     evidence: &Evidence,
-    root: &Path,
+    root: Option<&Path>,
     loc: &str,
     cache: &mut SourceCache,
     report: &mut Report,
@@ -452,11 +482,22 @@ fn validate_evidence(
 
 fn validate_citation(
     citation: &SourceRef,
-    root: &Path,
+    root: Option<&Path>,
     loc: &str,
     cache: &mut SourceCache,
     report: &mut Report,
 ) {
+    let Some(root) = root else {
+        if let Err(error) = source::validate_relative(&citation.path) {
+            report.require(false, loc, error.to_string());
+        }
+        report.require(
+            citation.start_line > 0 && citation.end_line >= citation.start_line,
+            loc,
+            "invalid recorded line range",
+        );
+        return;
+    };
     let result = cache.entry(citation.path.clone()).or_insert_with(|| {
         source::source_bytes(root, &citation.path)
             .and_then(|bytes| Ok((source::digest(&bytes), source::line_count(&bytes)?)))

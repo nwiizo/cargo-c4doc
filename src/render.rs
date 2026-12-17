@@ -1,3 +1,5 @@
+pub mod guide;
+
 use crate::{Error, Result, check, model::*};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -34,10 +36,33 @@ pub fn documents(
     }
     let mut documents = BTreeMap::new();
     let mut index = format!(
-        "# {}\n\n{}\n\n## Explore the architecture\n\nFollow the views in order, or jump to the question you have.\n\n",
+        "# {}\n\n{}\n\n",
         markdown(&model.title),
         markdown(&model.description)
     );
+    let mut task_links: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    if !model.jobs.is_empty() {
+        index.push_str("## Start with your task\n\n");
+        let views: BTreeMap<_, _> = model.views.iter().map(|v| (&v.id, v)).collect();
+        for job in &model.jobs {
+            let goal = markdown(&job.goal);
+            let done = markdown(&job.done_when);
+            let link = |id: &String| format!("[{}]({id}.md)", markdown(&views[id].title));
+            let links = job.views.iter().map(link).collect::<Vec<_>>().join(" → ");
+            index.push_str(&format!(
+                "### {goal}\n\n{}\n\n{links}\n\n**Done when** {done}\n\n",
+                markdown(&job.when)
+            ));
+            for (i, id) in job.views.iter().enumerate() {
+                let step = match job.views.get(i + 1) {
+                    Some(next) => format!("**{goal}** → {}", link(next)),
+                    None => format!("**{goal}** · Done when {done}"),
+                };
+                task_links.entry(id).or_default().push(step);
+            }
+        }
+    }
+    index.push_str("## Explore the architecture\n\nFollow the views in order, or jump to the question you have.\n\n");
     for (view_index, original) in model.views.iter().enumerate() {
         let projected = original.projected(&elements, &relationships);
         let view = projected.as_ref();
@@ -210,9 +235,21 @@ pub fn documents(
                 ));
             }
         }
+        let paths = task_links.get(view.id.as_str());
+        if let Some(steps) = paths {
+            doc.push_str("\n## Your task\n");
+            for step in steps {
+                doc.push_str(&format!("\n- {step}\n"));
+            }
+        }
         if let Some(next) = model.views.get(view_index + 1) {
+            let label = if paths.is_some() {
+                "Next in the full guide"
+            } else {
+                "Continue reading"
+            };
             doc.push_str(&format!(
-                "\nContinue reading: [{}]({}.md).\n",
+                "\n{label}: [{}]({}.md).\n",
                 markdown(&next.title),
                 next.id
             ));
@@ -362,16 +399,20 @@ fn diagram(
         text.push_str(&format!(
             "sequenceDiagram\n    accTitle: {accessible_title}\n    autonumber\n"
         ));
-        let used: BTreeSet<_> = scenario
-            .iter()
-            .filter_map(|event| match event {
-                ScenarioEvent::Step(s) => {
-                    Some(s.participants(relationships[s.relationship.as_str()]))
-                }
-                _ => None,
-            })
-            .flat_map(|(from, to)| [from, to])
-            .collect();
+        let mut used = BTreeSet::new();
+        let mut messages = EvidenceKinds::default();
+        let mut interactions = false;
+        let mut responses = false;
+        for event in scenario {
+            if let ScenarioEvent::Step(step) = event {
+                let relationship = relationships[step.relationship.as_str()];
+                let (from, to) = step.participants(relationship);
+                used.extend([from, to]);
+                messages.record(&relationship.evidence);
+                interactions |= !step.response;
+                responses |= step.response;
+            }
+        }
         let mut participants = Vec::new();
         for base in &view.elements {
             let aliases: Vec<_> = view
@@ -390,7 +431,9 @@ fn diagram(
                 participants.push((id.as_str(), life.name.as_str(), elements[base.as_str()]));
             }
         }
+        let mut participant_evidence = EvidenceKinds::default();
         for (id, name, element) in &participants {
+            participant_evidence.record(&element.evidence);
             let role = if element.kind == Kind::Person {
                 "actor"
             } else {
@@ -403,10 +446,23 @@ fn diagram(
                 element.evidence.label()
             ));
         }
+        let shared_evidence = messages.shared_legend();
         if let (Some((first, ..)), Some((last, ..))) = (participants.first(), participants.last()) {
+            let mut legend = vec!["Legend"];
+            if interactions {
+                legend.push("Solid arrows: interactions");
+            }
+            if responses {
+                legend.push("Dashed arrows: responses");
+            }
+            if let Some(label) = shared_evidence {
+                legend.push(label);
+            }
+            explain_evidence(&mut legend, &[participant_evidence, messages]);
+            legend.push("Relationship evidence does not prove execution order");
             text.push_str(&format!(
                 "    Note over n_{first},n_{last}: {}\n",
-                legend(view.kind).replace("; ", "<br/>")
+                legend.join("<br/>")
             ));
             for note in &view.diagram_notes {
                 text.push_str(&format!(
@@ -431,25 +487,34 @@ fn diagram(
             let (from, to) = step.participants(relationship);
             let arrow = if step.response { "-->>" } else { "->>" };
             text.push_str(&format!(
-                "    n_{from}{arrow}n_{to}: {} [Relationship evidence: {}]\n",
-                mermaid(&step.description),
-                relationship.evidence.label()
+                "    n_{from}{arrow}n_{to}: {}",
+                mermaid(&step.description)
             ));
+            if shared_evidence.is_none() {
+                text.push_str(&format!(
+                    " [Relationship evidence: {}]",
+                    relationship.evidence.label()
+                ));
+            }
+            text.push('\n');
         }
         return text;
     }
     text.push_str(&format!("flowchart TB\n    accTitle: {accessible_title}\n"));
-    let selected: BTreeSet<_> = view.elements.iter().map(String::as_str).collect();
+    let mut legend = FlowchartLegend::default();
+    let perspective = view.perspective.as_ref();
     if view.kind == ViewKind::Deployment {
+        let selected: BTreeSet<_> = view.elements.iter().map(String::as_str).collect();
         for id in &view.elements {
             let element = elements[id.as_str()];
             if element.parent.is_none() {
                 deployment_element(
                     &mut text,
+                    &mut legend,
                     element,
                     &selected,
                     elements,
-                    view.perspective.as_ref(),
+                    perspective,
                 );
             }
         }
@@ -468,7 +533,7 @@ fn diagram(
             if (boundary.is_none() || element.parent.as_deref() != boundary)
                 && system.is_none_or(|s| element.parent.as_deref() != Some(s))
             {
-                node(&mut text, element, elements, view.perspective.as_ref());
+                node(&mut text, &mut legend, element, elements, perspective);
             }
         }
         if let Some(id) = system {
@@ -482,7 +547,7 @@ fn diagram(
                 .map(|key| elements[key.as_str()])
                 .filter(|e| e.parent.as_deref() == Some(id))
             {
-                node(&mut text, child, elements, view.perspective.as_ref());
+                node(&mut text, &mut legend, child, elements, perspective);
             }
         }
         if let Some(scope) = boundary {
@@ -495,7 +560,7 @@ fn diagram(
             for id in &view.elements {
                 let element = elements[id.as_str()];
                 if element.parent.as_deref() == boundary {
-                    node(&mut text, element, elements, view.perspective.as_ref());
+                    node(&mut text, &mut legend, element, elements, perspective);
                 }
             }
             text.push_str("    end\n");
@@ -515,6 +580,7 @@ fn diagram(
         {
             label.push_str(&format!(" / {}: {}", p.key, values.join(", ")));
         }
+        legend.arrows.record(&relationship.evidence);
         let edge = if matches!(relationship.evidence, Evidence::Inferred { .. }) {
             "-.->"
         } else {
@@ -527,7 +593,12 @@ fn diagram(
             relationship.to
         ));
     }
-    text.push_str("    classDef observed fill:#e8f1fa,stroke:#28577c,color:#132f46\n    classDef inferred fill:#fff4de,stroke:#8a5100,color:#573300,stroke-dasharray:5 5\n");
+    if legend.boxes.observed {
+        text.push_str("    classDef observed fill:#e8f1fa,stroke:#28577c,color:#132f46\n");
+    }
+    if legend.boxes.inferred {
+        text.push_str("    classDef inferred fill:#fff4de,stroke:#8a5100,color:#573300,stroke-dasharray:5 5\n");
+    }
     // Keep the key outside model boundaries, with no architectural edges or model ID.
     for (i, note) in view.diagram_notes.iter().enumerate() {
         text.push_str(&format!(
@@ -537,21 +608,85 @@ fn diagram(
     }
     text.push_str(&format!(
         "    c4doc_legend[\"{}\"]\n    style c4doc_legend fill:#fff,stroke:#666,color:#222\n",
-        legend(view.kind).replace("; ", "<br/>")
+        legend.render(view)
     ));
     text
 }
 
-fn legend(kind: ViewKind) -> &'static str {
-    if kind == ViewKind::Dynamic {
-        "Legend: Solid arrows: interactions; Dashed arrows: responses; Observed: cited source, not semantic proof; Inferred: assumption requiring review; Relationship evidence does not prove execution order"
-    } else {
-        "Legend (not a model element); Blue solid boxes: Observed; Orange dashed boxes: Inferred; Solid arrows: Observed; Dotted arrows: Inferred; Observed: cited source, not semantic proof; Inferred: assumption requiring review; Boundary labels name their C4 type; Deployment nesting shows hosting"
+#[derive(Default)]
+struct EvidenceKinds {
+    observed: bool,
+    inferred: bool,
+}
+
+impl EvidenceKinds {
+    fn record(&mut self, evidence: &Evidence) {
+        match evidence {
+            Evidence::Observed { .. } => self.observed = true,
+            Evidence::Inferred { .. } => self.inferred = true,
+        }
+    }
+
+    fn shared_legend(&self) -> Option<&'static str> {
+        match (self.observed, self.inferred) {
+            (true, false) => Some("Relationship evidence: Observed"),
+            (false, true) => Some("Relationship evidence: Inferred"),
+            _ => None,
+        }
+    }
+}
+
+fn explain_evidence(lines: &mut Vec<&str>, kinds: &[EvidenceKinds]) {
+    if kinds.iter().any(|k| k.observed) {
+        lines.push("Observed: cited source, not semantic proof");
+    }
+    if kinds.iter().any(|k| k.inferred) {
+        lines.push("Inferred: assumption requiring review");
+    }
+}
+
+#[derive(Default)]
+struct FlowchartLegend {
+    boxes: EvidenceKinds,
+    arrows: EvidenceKinds,
+    hosts: EvidenceKinds,
+}
+
+impl FlowchartLegend {
+    fn render(self, view: &View) -> String {
+        let mut lines = vec!["Legend"];
+        match view.kind {
+            ViewKind::Container => lines.push("Frame: system"),
+            ViewKind::Component if view.show_system_boundary => {
+                lines.push("Frames: system and container")
+            }
+            ViewKind::Component => lines.push("Frame: container"),
+            ViewKind::Code => lines.push("Frame: component"),
+            ViewKind::Deployment if self.hosts.observed || self.hosts.inferred => {
+                lines.push("Deployment nesting shows hosting");
+            }
+            _ => {}
+        }
+        if self.boxes.observed {
+            lines.push("Blue solid boxes: Observed");
+        }
+        if self.boxes.inferred {
+            lines.push("Orange dashed boxes: Inferred");
+        }
+        if self.arrows.observed {
+            lines.push("Solid arrows: Observed");
+        }
+        if self.arrows.inferred {
+            lines.push("Dotted arrows: Inferred");
+        }
+        explain_evidence(&mut lines, &[self.boxes, self.arrows, self.hosts]);
+        lines.join("<br/>")
     }
 }
 
 fn node(
     text: &mut String,
+    legend: &mut FlowchartLegend,
     element: &Element,
     elements: &BTreeMap<&str, &Element>,
     perspective: Option<&Perspective>,
@@ -573,6 +708,7 @@ fn node(
             .unwrap_or_else(|| "Unassigned".into());
         label.push_str(&format!(" / {}: {values}", p.key));
     }
+    legend.boxes.record(&element.evidence);
     let class = if matches!(element.evidence, Evidence::Observed { .. }) {
         "observed"
     } else {
@@ -587,6 +723,7 @@ fn node(
 
 fn deployment_element(
     text: &mut String,
+    legend: &mut FlowchartLegend,
     element: &Element,
     selected: &BTreeSet<&str>,
     elements: &BTreeMap<&str, &Element>,
@@ -598,9 +735,10 @@ fn deployment_element(
         .filter(|e| e.parent.as_deref() == Some(&element.id))
         .collect();
     if element.kind != Kind::DeploymentNode || children.is_empty() {
-        node(text, element, elements, perspective);
+        node(text, legend, element, elements, perspective);
         return;
     }
+    legend.hosts.record(&element.evidence);
     text.push_str(&format!(
         "    subgraph n_{}[\"{} [Deployment node]{} / {} / {}{}\"]\n",
         element.id,
@@ -616,7 +754,7 @@ fn deployment_element(
             .unwrap_or_default()
     ));
     for child in children {
-        deployment_element(text, child, selected, elements, perspective);
+        deployment_element(text, legend, child, selected, elements, perspective);
     }
     text.push_str("    end\n");
 }

@@ -1,21 +1,44 @@
 {
   "schema_version": 1,
   "title": "Inside cargo-c4doc",
-  "description": "A coding agent reads Rust source and describes the architecture; cargo-c4doc checks the model and turns it into a linked guide. Follow that model from an author's request to generated documents, then explore how source analysis and view notation work. This example includes all seven supported view types to demonstrate the tool.",
+  "description": "A coding agent reads Rust source and describes the architecture. cargo-c4doc checks that model and turns it into a linked guide. This example covers all seven supported view types.",
+  "jobs": [
+    {
+      "id": "first_guide",
+      "when": "You have a Rust checkout and need to explain its runtime boundaries to a new teammate.",
+      "goal": "Prepare a first architecture guide",
+      "done_when": "you can identify what runs independently and which claims still need a source or an explicit assumption.",
+      "views": ["context", "containers"]
+    },
+    {
+      "id": "update_guide",
+      "when": "A source edit has made a citation stale, and the generated directory may contain handwritten changes.",
+      "goal": "Update a guide without losing edits",
+      "done_when": "you have reviewed the affected claims, preserved manual edits and verified the regenerated guide with render --check.",
+      "views": ["render_flow", "components"]
+    },
+    {
+      "id": "trace_module",
+      "when": "A module you expected to see is missing from the Rust analysis.",
+      "goal": "Investigate a missing Rust module",
+      "done_when": "you can tell whether the expected target was selected and locate the module or the next diagnostic to investigate.",
+      "views": ["landscape", "code"]
+    }
+  ],
   "elements": [
     {
       "id": "author",
       "kind": "person",
-      "name": "Developer and coding agent",
-      "description": "Inspects code and models architecture with evidence",
+      "name": "Documentation author",
+      "description": "Reviews source and describes the architecture with a coding agent",
       "evidence": {
         "status": "observed",
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 14,
+            "start_line": 16,
             "end_line": 25,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -30,9 +53,26 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 26,
-            "end_line": 114,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 27,
+            "end_line": 133,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cargo",
+      "kind": "system",
+      "name": "Cargo",
+      "description": "Reports workspace packages and their targets",
+      "evidence": {
+        "status": "observed",
+        "sources": [
+          {
+            "path": "src/rust_analysis.rs",
+            "start_line": 128,
+            "end_line": 152,
+            "sha256": "71f902a0a3259435c6d6b2e1484e853f2b9c4a80c383d895e2be4f4cf7663d5e"
           }
         ]
       }
@@ -49,9 +89,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 135,
-            "end_line": 299,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 154,
+            "end_line": 339,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -68,9 +108,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 135,
-            "end_line": 281,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 154,
+            "end_line": 321,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       },
@@ -141,8 +181,8 @@
           {
             "path": "src/check.rs",
             "start_line": 58,
-            "end_line": 297,
-            "sha256": "162a12198976de78259c736785981183af491a7aedea99b554594aad66f5140f"
+            "end_line": 327,
+            "sha256": "1d7bd121917e3f5a938dc512c25c2b5f1310a87b0d34d7c488dde162fb5f3a41"
           }
         ]
       },
@@ -152,9 +192,9 @@
           {
             "source": {
               "path": "src/check.rs",
-              "start_line": 453,
-              "end_line": 488,
-              "sha256": "162a12198976de78259c736785981183af491a7aedea99b554594aad66f5140f"
+              "start_line": 483,
+              "end_line": 529,
+              "sha256": "1d7bd121917e3f5a938dc512c25c2b5f1310a87b0d34d7c488dde162fb5f3a41"
             },
             "rationale": "Checks each cited range and digest against the inspected file."
           },
@@ -180,16 +220,22 @@
       "kind": "component",
       "parent": "cli",
       "name": "Document rendering",
-      "description": "Converts models into Markdown, Mermaid, and evidence tables",
+      "description": "Builds reading paths, diagrams and evidence tables",
       "technology": "Rust / render.rs",
       "evidence": {
         "status": "observed",
         "sources": [
           {
             "path": "src/render.rs",
-            "start_line": 8,
-            "end_line": 276,
-            "sha256": "4134426f44ab1eb4dd70fd9907bfb6c34310ea8c15ca0a1195df356db60ff2c5"
+            "start_line": 10,
+            "end_line": 313,
+            "sha256": "0392ceaf83e664d2123484d4e72be5fd36920ed90cee352de863134bb80879bf"
+          },
+          {
+            "path": "src/render/guide.rs",
+            "start_line": 33,
+            "end_line": 123,
+            "sha256": "2feecc7c22e64ec92def8059c92292d4b3ce498b52662255336c3821884e0d99"
           }
         ]
       },
@@ -211,9 +257,15 @@
         "sources": [
           {
             "path": "src/output.rs",
+            "start_line": 19,
+            "end_line": 46,
+            "sha256": "fcc519e62bce8ace0d6e195d0b6d28807af4dd58983a213388d1809240526242"
+          },
+          {
+            "path": "src/output.rs",
             "start_line": 88,
             "end_line": 162,
-            "sha256": "65bdb85c1c89c31485d414df64b4f5c7f15e3d4f6800292069546533ef4858ba"
+            "sha256": "fcc519e62bce8ace0d6e195d0b6d28807af4dd58983a213388d1809240526242"
           }
         ]
       },
@@ -306,9 +358,44 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 26,
-            "end_line": 114,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 27,
+            "end_line": 133,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool_queries_cargo",
+      "from": "tool",
+      "to": "cargo",
+      "description": "Requests the project's packages and targets",
+      "evidence": {
+        "status": "observed",
+        "sources": [
+          {
+            "path": "src/rust_analysis.rs",
+            "start_line": 128,
+            "end_line": 152,
+            "sha256": "71f902a0a3259435c6d6b2e1484e853f2b9c4a80c383d895e2be4f4cf7663d5e"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cli_queries_cargo",
+      "from": "cli",
+      "to": "cargo",
+      "description": "Requests target metadata during analysis",
+      "technology": "cargo metadata / JSON",
+      "evidence": {
+        "status": "observed",
+        "sources": [
+          {
+            "path": "src/rust_analysis.rs",
+            "start_line": 128,
+            "end_line": 152,
+            "sha256": "71f902a0a3259435c6d6b2e1484e853f2b9c4a80c383d895e2be4f4cf7663d5e"
           }
         ]
       }
@@ -324,9 +411,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 135,
-            "end_line": 299,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 154,
+            "end_line": 339,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -341,9 +428,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 137,
-            "end_line": 145,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 156,
+            "end_line": 164,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -358,9 +445,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 167,
-            "end_line": 184,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 186,
+            "end_line": 203,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -375,9 +462,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 192,
-            "end_line": 233,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 225,
+            "end_line": 267,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -392,9 +479,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 234,
-            "end_line": 278,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 268,
+            "end_line": 318,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -409,9 +496,9 @@
         "sources": [
           {
             "path": "src/render.rs",
-            "start_line": 8,
-            "end_line": 21,
-            "sha256": "4134426f44ab1eb4dd70fd9907bfb6c34310ea8c15ca0a1195df356db60ff2c5"
+            "start_line": 10,
+            "end_line": 23,
+            "sha256": "0392ceaf83e664d2123484d4e72be5fd36920ed90cee352de863134bb80879bf"
           }
         ]
       }
@@ -426,9 +513,9 @@
         "sources": [
           {
             "path": "src/main.rs",
-            "start_line": 269,
-            "end_line": 277,
-            "sha256": "bc8e02aeed34610a90cf1ee669c4ae0e65a0537e4f000393b0fc490db3c28cd7"
+            "start_line": 309,
+            "end_line": 317,
+            "sha256": "d41e966551e70cd778d1b65a619861ddc450520fd2f219cf33c16de81cf455a4"
           }
         ]
       }
@@ -460,7 +547,7 @@
       "description": "The author uses cargo-c4doc to collect source observations, check a model, and generate documentation. The coding agent decides what those observations mean for the architecture.",
       "notes": [
         "Start at the author and follow the request to the tool. The same CLI supports collecting evidence, checking a model, reviewing source changes, and publishing a guide.",
-        "This view introduces the workflow to documentation authors. Source-file I/O is outside its scope; the responsibility and interaction views explain the implementation."
+        "This view focuses on the author's decisions. The Container view shows the external tool needed for Rust analysis."
       ],
       "elements": [
         "author",
@@ -475,17 +562,19 @@
       "kind": "container",
       "scope": "tool",
       "title": "What do I need to run?",
-      "description": "One Rust executable provides collection, comparison, validation, and rendering. Authors pass commands and models to the CLI and read its JSON or document output.",
+      "description": "One Rust executable checks and renders the model. The analyze command also runs Cargo to find the project's packages and targets.",
       "notes": [
-        "The boundary contains one application. Rust libraries linked into it support its work without creating additional C4 Containers.",
-        "This view helps authors understand the tool's runtime shape. The coding agent is represented as an author; its hosting environment and model provider are outside this scope."
+        "Follow the arrow out of the frame to Cargo. The CLI starts a separate command for metadata. Its linked Rust parser runs inside the CLI. Look for the same distinction between processes, linked code and persistent stores in the project you are describing.",
+        "Run cargo c4doc analyze . and check complete and diagnostics. For a new guide, use cargo c4doc init --title followed by the project name. Edit docs/c4.json outside the generated directory. Cite inspected source for each observed claim. Mark assumptions as inferred and explain what would confirm them."
       ],
       "elements": [
         "author",
-        "cli"
+        "cli",
+        "cargo"
       ],
       "relationships": [
-        "author_runs_cli"
+        "author_runs_cli",
+        "cli_queries_cargo"
       ]
     },
     {
@@ -496,7 +585,7 @@
       "description": "Document rendering calls model validation before producing a guide. Command dispatch then hands the prepared documents to publication, which checks for manual edits before saving.",
       "notes": [
         "Follow Command dispatch to Document rendering, then to C4 model validation. Output publication is a separate responsibility: producing a valid guide and replacing an existing directory involve different checks.",
-        "For developers changing the workflow, start at src/render.rs for document construction or src/output.rs for publication. The source links below identify the relevant implementations.",
+        "Before updating a citation, run cargo c4doc guide --source src/render.rs to find pages that cite the file. The lookup reads the recorded model. Use cargo c4doc check to verify it against the current checkout.",
         "Rust analysis and observation comparison are separate commands. Comparison reads saved observations and does not invoke analysis. Auxiliary inventory and citation commands are omitted from this view."
       ],
       "elements": [
@@ -531,7 +620,8 @@
       "description": "After validation, Command dispatch asks Output publication to check the existing guide or save the prepared documents.",
       "notes": [
         "Follow the model from Command dispatch to Document rendering. The return arrow carries documents prepared in memory; saving happens afterward through Output publication.",
-        "Both branches assume validation succeeds. Source links show how the CLI chooses the publication mode. A failed check reports stale output, and an edited file prevents replacement."
+        "Both branches assume validation succeeds. If a citation is stale, read the changed source, revise the claim and use cargo c4doc cite to refresh its range and hash. If publication finds manual edits, render to a fresh directory, compare the two copies and preserve those edits outside the generated directory before replacing it.",
+        "In this checkout, run cargo c4doc render --output examples/docs and repeat with --check. For a project using the standard docs/c4doc directory, use cargo c4doc render and cargo c4doc render --check."
       ],
       "elements": [
         "dispatch",
@@ -585,8 +675,8 @@
       "title": "How does analysis reach the Rust modules?",
       "description": "The analyze function loads Cargo metadata and creates RustWalker state to traverse module files and collect syntax observations.",
       "notes": [
-        "This implementation view is for developers changing source traversal. Follow the call from analyze into RustWalker, then use the cited locations to inspect its state and file handling.",
-        "It demonstrates Code notation using a function and a struct. Syntax observations require further interpretation before they become architectural responsibilities."
+        "For each selected production target, analyze passes its source file to RustWalker::file. Follow mod declarations from that file. Tests, examples, benchmarks and build scripts are skipped as starting points.",
+        "Look for the file in modules and unlinked_rust_files. If traversal stopped, check diagnostics for the first affected path. A file can be unlinked because it is a test or a build input. Check how it enters the build before concluding that it is unused."
       ],
       "elements": [
         "analyze_fn",
@@ -599,18 +689,20 @@
     {
       "id": "landscape",
       "kind": "landscape",
-      "title": "How would a broader system map begin?",
-      "description": "This minimal Landscape example contains cargo-c4doc and its author without selecting one system as the scope.",
+      "title": "Who selects the starting files for Rust analysis?",
+      "description": "Cargo reports the available targets. cargo-c4doc selects the packages and production targets to explore before it follows any Rust module declarations.",
       "notes": [
-        "This additional view is for authors learning the available notation. It has the same elements as Context because this example models only one system; it does not add an invented ecosystem.",
-        "In a project guide, add a Landscape view when relationships across multiple systems answer a useful question. It is not a required stop for every reader."
+        "Run cargo c4doc analyze . and find the expected entry in packages[].targets. Compare its source with the file you expected traversal to start from. A package manifest selects that package by default. A virtual workspace manifest selects the workspace members.",
+        "If the package is missing, check the manifest and any --package selection. If cargo metadata failed, read that error first. Once you find the target, follow its source into the module walker in the Code view."
       ],
       "elements": [
         "author",
-        "tool"
+        "tool",
+        "cargo"
       ],
       "relationships": [
-        "author_uses_tool"
+        "author_uses_tool",
+        "tool_queries_cargo"
       ]
     },
     {

@@ -2,7 +2,7 @@
 
 [All views](README.md) · [Diagram source](containers.mmd) · [Evidence](evidence.md)
 
-One Rust executable provides collection, comparison, validation, and rendering. Authors pass commands and models to the CLI and read its JSON or document output.
+One Rust executable checks and renders the model. The analyze command also runs Cargo to find the project's packages and targets.
 
 - Kind: Container
 - Scope: cargo-c4doc
@@ -13,34 +13,41 @@ title: "Container: cargo-c4doc — What do I need to run?"
 ---
 flowchart TB
     accTitle: Container: cargo-c4doc — What do I need to run#63;
-    n_author["Developer and coding agent #91;Person#93; — Inspects code and models architecture with evidence"]:::observed
+    n_author["Documentation author #91;Person#93; — Reviews source and describes the architecture with a coding agent"]:::observed
+    n_cargo["Cargo #91;Software system#93; — Reports workspace packages and their targets"]:::observed
     subgraph b_tool["cargo-c4doc [Software system]"]
     n_cli["cargo-c4doc CLI #91;Container#93; / Rust / clap — Runs subcommands and emits JSON#44; documents#44; and diagnostics"]:::observed
     end
     n_author -->|"Supplies arguments and models#44; then reads results #91;Command line / JSON / Markdown#93;"| n_cli
+    n_cli -->|"Requests target metadata during analysis #91;cargo metadata / JSON#93;"| n_cargo
     classDef observed fill:#e8f1fa,stroke:#28577c,color:#132f46
-    classDef inferred fill:#fff4de,stroke:#8a5100,color:#573300,stroke-dasharray:5 5
-    c4doc_legend["Legend (not a model element)<br/>Blue solid boxes: Observed<br/>Orange dashed boxes: Inferred<br/>Solid arrows: Observed<br/>Dotted arrows: Inferred<br/>Observed: cited source, not semantic proof<br/>Inferred: assumption requiring review<br/>Boundary labels name their C4 type<br/>Deployment nesting shows hosting"]
+    c4doc_legend["Legend<br/>Frame: system<br/>Blue solid boxes: Observed<br/>Solid arrows: Observed<br/>Observed: cited source, not semantic proof"]
     style c4doc_legend fill:#fff,stroke:#666,color:#222
 ```
 
 ## Reading notes
 
-The boundary contains one application. Rust libraries linked into it support its work without creating additional C4 Containers.
+Follow the arrow out of the frame to Cargo. The CLI starts a separate command for metadata. Its linked Rust parser runs inside the CLI. Look for the same distinction between processes, linked code and persistent stores in the project you are describing.
 
-This view helps authors understand the tool's runtime shape. The coding agent is represented as an author; its hosting environment and model provider are outside this scope.
+Run cargo c4doc analyze . and check complete and diagnostics. For a new guide, use cargo c4doc init --title followed by the project name. Edit docs/c4.json outside the generated directory. Cite inspected source for each observed claim. Mark assumptions as inferred and explain what would confirm them.
 
 ## Elements
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| Developer and coding agent | Person | — | Inspects code and models architecture with evidence | Observed: [src/main.rs:14–25](../../src/main.rs#L14-L25) |
-| cargo-c4doc CLI<br/>[Where does the model get checked?](components.md)<br/>[What happens when I render a model?](render_flow.md) | Container | Rust / clap | Runs subcommands and emits JSON, documents, and diagnostics | Observed: [src/main.rs:135–299](../../src/main.rs#L135-L299) |
+| Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
+| cargo-c4doc CLI<br/>[Where does the model get checked?](components.md)<br/>[What happens when I render a model?](render_flow.md) | Container | Rust / clap | Runs subcommands and emits JSON, documents, and diagnostics | Observed: [src/main.rs:154–339](../../src/main.rs#L154-L339) |
+| Cargo | Software system | — | Reports workspace packages and their targets | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
 
 ## Relationships
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| Developer and coding agent → cargo-c4doc CLI | Supplies arguments and models, then reads results | Command line / JSON / Markdown | Observed: [src/main.rs:135–299](../../src/main.rs#L135-L299) |
+| Documentation author → cargo-c4doc CLI | Supplies arguments and models, then reads results | Command line / JSON / Markdown | Observed: [src/main.rs:154–339](../../src/main.rs#L154-L339) |
+| cargo-c4doc CLI → Cargo | Requests target metadata during analysis | cargo metadata / JSON | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
 
-Continue reading: [Where does the model get checked?](components.md).
+## Your task
+
+- **Prepare a first architecture guide** · Done when you can identify what runs independently and which claims still need a source or an explicit assumption.
+
+Next in the full guide: [Where does the model get checked?](components.md).

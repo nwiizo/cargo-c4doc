@@ -16,7 +16,8 @@ skill's defaults. A documentation request includes editing its model, regenerati
 output, and resolving issues introduced by those edits. A review-only request ends with findings.
 Documenting the target does not require refactoring its implementation.
 
-Default to English in `docs/c4doc`, even in a Japanese conversation. Explicitly requested Japanese
+Use the existing model for updates. For a new guide, keep `docs/c4.json` beside the
+managed directory. Default to English in `docs/c4doc`, even in a Japanese conversation. Explicitly requested Japanese
 documentation uses `docs/c4doc-ja`, including Japanese-only output. Honor an explicit destination
 or established document-language requirement. Use [Language guidance](references/languages.md)
 for translation and multilingual maintenance.
@@ -49,9 +50,11 @@ Load only references needed for the current work.
 Use `cargo c4doc --help` if available. A copied skill does not bundle an executable or
 require a neighboring Cargo project. If the CLI is missing, install from an available
 cargo-c4doc source checkout with `cargo install --locked --path <checkout>`, or from
-crates.io with `cargo install cargo-c4doc --version 0.1.0 --locked`.
+crates.io with `cargo install cargo-c4doc --version 0.1.1 --locked`.
 Rust 1.100 or newer and a C compiler/linker are required. Ensure Cargo's binary
 directory is on PATH. Do not change the target project's dependencies to make the CLI available.
+Check help for `guide` before using reader tasks. Prefer the matching checkout build
+when an installed release lacks support for `jobs`. Preserve existing model fields.
 
 For a skill linked from a cargo-c4doc checkout, resolve its physical directory and verify
 that `../../Cargo.toml` belongs to `cargo-c4doc` before using that fallback. A local build
@@ -63,6 +66,12 @@ which execution checks could not be completed.
 
 ## Modeling and evidence
 
+- Start with a situation supported by a user story, issue, command, or documented workflow.
+  Identify what the reader needs to decide and what they can check afterward. For a guide
+  with distinct tasks, add [reader tasks](references/model.md#reader-tasks) that reuse the
+  same views. Follow each path with `cargo c4doc guide <model> --job <id>`. For a changed
+  file, `guide <model> --source <relative-path>` lists matching recorded citations even
+  when they are stale. Use `check` to verify freshness and `drift` to look beyond citations.
 - Choose views for the reader's task. Context and Container are useful starting points for a
   whole-system guide; a focused update or library explanation may need a different selection.
   Crates, files, and OS process counts do not establish C4 boundaries. Reuse IDs across views.
@@ -74,12 +83,16 @@ which execution checks could not be completed.
 
 ## Complete the requested output
 
-Use `cargo c4doc render <model> --root <source_root> --output <directory>` to validate and
-generate. Use `check <model> --root <source_root> --json` for diagnostics or a model-only review;
-`--strict` is appropriate when the scope should contain no inferences or unresolved questions.
+In a project using the default paths, use `cargo c4doc check --json`, `cargo c4doc render`
+and `cargo c4doc render --check`. With `--root <source_root>`, the default model and
+generated directory both live under that root. For an existing or custom layout, use
+`cargo c4doc render <model> --root <source_root> --output <directory>`. Give both paths
+explicitly because the older `render <model>` form defaults to `docs/c4`. Use `--strict`
+when the scope should contain no inferences or unresolved questions.
 
 Keep models and handwritten documents outside the managed directory. If publication refuses
 manual edits, preserve them and render to a new directory for comparison; do not bypass protection.
+If a parent is a symlink, inspect the destination and choose a physical path you trust.
 Use the render command with `--check` to confirm the requested output matches the model.
 
 Finish a generation request with the requested guide rendered, validation issues resolved or

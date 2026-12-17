@@ -9,6 +9,27 @@ The CLI collects Cargo targets and Rust syntax. A coding agent inspects the code
 Read the [tool's own architecture guide](examples/docs/README.md) to see the output, or follow
 [a model through validation and publication](examples/docs/render_flow.md) for one concrete workflow.
 
+## Find the page that helps with your change
+
+From this checkout, use the local build to try the three tasks in the bundled guide.
+
+```sh
+cargo run --locked -- guide
+cargo run --locked -- guide --job update_guide
+cargo run --locked -- guide --source src/render.rs
+```
+
+If the source has changed, start with the last command. It finds pages citing the file and
+reports the recorded line ranges even when the current file no longer matches. Follow
+`update_guide` to review those claims and preserve manual edits. Use `check` to verify the
+new citations, then `render --check` to verify the generated files. For a new or uncited
+file, compare [saved observations](docs/drift.md).
+
+With the matching CLI installed, use `cargo c4doc guide` in your project. It reads
+`docs/c4.json` by default. Pass an existing model explicitly, for example
+`cargo c4doc guide c4.json`. Combine `--job ID` and `--source PATH` to narrow the search.
+`--json` includes the selected pages, reading notes and recorded citations.
+
 ## Installation
 
 Requires **Rust 1.100 or newer**, Cargo, and a C compiler/linker for the tree-sitter
@@ -34,11 +55,14 @@ cd cargo-c4doc
 cargo install --path . --locked
 ```
 
-To install the release from crates.io:
+Install the CLI from crates.io with Rust 1.100 or newer.
 
 ```sh
-cargo install cargo-c4doc --version 0.1.0 --locked
+cargo install cargo-c4doc --version 0.1.1 --locked
 ```
+
+Use 0.1.1 or later for `guide` and models containing `jobs`. Existing models without
+`jobs` still work. Rust callers constructing `Model` directly can set `jobs: Vec::new()`.
 
 ### Install the agent skill
 
@@ -54,8 +78,8 @@ uses the CLI on `PATH` and does not require the author's directory layout.
 Try the bundled model from the source root before documenting another project:
 
 ```sh
-cargo c4doc check examples/c4doc.json --root . --json
-cargo c4doc render examples/c4doc.json --root . --output examples/docs --check
+cargo c4doc check --json
+cargo c4doc render --output examples/docs --check
 ```
 
 Then ask your coding agent:
@@ -64,7 +88,8 @@ Then ask your coding agent:
 Use $c4-rust-docs to document /path/to/rust-project.
 Explain what the project lets a user do, then trace its main workflow.
 Give each view a clear question, a short answer, and a useful detail to notice in the diagram.
-Start with Context and Container; add other views when they help explain the workflow.
+Describe when a reader needs the guide and how they can tell they have the answer.
+Pick the fewest views that support each task and link them in that order.
 ```
 
 Documentation defaults to English in `docs/c4doc`. Explicitly requested Japanese documentation goes to `docs/c4doc-ja`, including Japanese-only requests, while preserving existing English output. An explicit destination overrides these skill defaults. The skill preserves IDs, commands, citations, and evidence classifications while translating explanatory text. Built-in renderer headings, legends, and diagnostics remain English; there is no `--language` flag. See [language guidance](skills/c4-rust-docs/references/languages.md).
@@ -75,27 +100,44 @@ When `cargo-c4doc` is on PATH, invoke it as `cargo c4doc`. Otherwise use the bui
 # Run in the target Rust project
 cargo c4doc analyze . --output rust-analysis.json
 cargo c4doc scan . --output source-inventory.json
-cargo c4doc init --title "Order service" --output c4.json
+cargo c4doc init --title "Order service"
 cargo c4doc schema > c4.schema.json
 
-# The agent reads source code and edits c4.json
+# The agent reads source code and edits docs/c4.json
 cargo c4doc cite src/main.rs --start 1 --end 20
 
 # Validate and generate
-cargo c4doc check c4.json --root . --json
-cargo c4doc render c4.json --root . --output docs/c4doc
+cargo c4doc check --json
+cargo c4doc render
 
 # Check source citations and generated content for drift
-cargo c4doc render c4.json --root . --output docs/c4doc --check
+cargo c4doc render --check
 ```
 
-`init` creates a draft, not a completed architecture. Copy inspected `items[].source` observations into `evidence.sources` when they support a claim. Verify interactions by reading callers, imports, and implementations. Commands that create JSON output refuse to overwrite existing files.
+`init` creates a draft at `docs/c4.json`. Keep the model beside the managed guide so
+regenerating the guide cannot replace its input. Use `init --output PATH` to choose
+another location. If you already have a model, reuse its path or move it once and
+update your commands and CI.
 
-For a Japanese model authored as `c4.ja.json`, generate the separate edition with:
+| Command | Model | Generated directory |
+| --- | --- | --- |
+| `cargo c4doc render` | `docs/c4.json` | `docs/c4doc` |
+| `cargo c4doc render --root project` | `project/docs/c4.json` | `project/docs/c4doc` |
+| `cargo c4doc render --output examples/docs` | `docs/c4.json` | `examples/docs` |
+| `cargo c4doc render MODEL` | The supplied file | `docs/c4` for compatibility with existing commands |
+
+`check` and `render` look under `--root` for the default model. Explicit model and
+`--output` paths are relative to your working directory unless absolute. Use the same
+arguments when adding `--check` to a render command. In this checkout the bundled guide
+lives in `examples/docs`, so include `--output examples/docs`.
+
+Copy inspected `items[].source` observations into `evidence.sources` when they support a claim. Verify interactions by reading callers, imports, and implementations. Commands that create JSON output refuse to overwrite existing files.
+
+For a Japanese model authored as `docs/c4.ja.json`, generate the separate edition with:
 
 ```sh
-cargo c4doc render c4.ja.json --root . --output docs/c4doc-ja
-cargo c4doc render c4.ja.json --root . --output docs/c4doc-ja --check
+cargo c4doc render docs/c4.ja.json --root . --output docs/c4doc-ja
+cargo c4doc render docs/c4.ja.json --root . --output docs/c4doc-ja --check
 ```
 
 ## Rust analysis
@@ -122,7 +164,7 @@ Use `drift` to find changes that may require architecture review, including file
 the model does not cite:
 
 ```sh
-cargo c4doc drift before-analysis.json after-analysis.json --model c4.json --check
+cargo c4doc drift before-analysis.json after-analysis.json --model docs/c4.json --check
 ```
 
 It compares saved `analyze` results for the same root/package selection. Paired
@@ -133,9 +175,15 @@ comparisons always return 1. See [the capture workflow, report format, and limit
 
 ## Models and views
 
-`schema` generates JSON Schema from Rust types. Models use `schema_version: 1`; unknown fields, enum values, and versions are rejected. See the [model format](skills/c4-rust-docs/references/model.md) and [self-documentation model](examples/c4doc.json).
+`schema` generates JSON Schema from Rust types. Models use `schema_version: 1`; unknown fields, enum values, and versions are rejected. See the [model format](skills/c4-rust-docs/references/model.md) and [self-documentation model](docs/c4.json).
 
-The model's `views` array sets the reading order. The index presents a short answer for each
+The optional [`jobs` array](skills/c4-rust-docs/references/model.md#reader-tasks) gives each
+task a starting situation, a goal, an ordered list of existing views and a way to check the
+result. The index and each relevant page show the next step or the completion criterion.
+For example, a maintainer can start with the sequence of checks while a newcomer starts
+with the system context. Both use the same architecture model.
+
+The model's `views` array sets the general reading order. The index presents a short answer for each
 view, and each page links to the next. In a view's Elements table, follow the links under
 a name to explore other views scoped to that element. Use a reader's question for `title`, its answer for
 `description`, and optional `notes` paragraphs for diagram guidance, source entry points,
@@ -163,9 +211,36 @@ can omit its focal system to show several systems on shared infrastructure. See 
 
 C4 abstractions use ordinary Mermaid shapes. Code views also use flowcharts. Each Markdown view contains a title, purpose, scope, legend, explanations, and citations. Standalone `.mmd` output includes a visible title with view type, scope, and deployment environment when applicable, an accessibility title, and a legend. Dynamic legends distinguish response arrows from evidence classifications and explain that relationship evidence does not establish execution order. Use a Mermaid renderer supporting YAML frontmatter (Mermaid 10.5+) for images; retain the Markdown for scenario conditions, omissions, and citations.
 
-The [C4 alignment review](docs/c4-alignment.md) explains the book's boundary rules, their application to Rust and cargo-coupling, the tool's deliberate restrictions, and prioritized improvements with acceptance criteria.
+Legends explain only the styles in the displayed view. A sequence with the same relationship
+evidence throughout shows that classification once. Mixed sequences label every message.
+The Markdown tables retain the citations for each step.
+
+The [chapter review](docs/reader-jobs.md) connects each C4 chapter to a reader's decision,
+an example and a check. The [C4 alignment review](docs/c4-alignment.md) covers the earlier
+Rust and cargo-coupling case studies.
 
 Output includes `README.md`, `evidence.md`, each view's `.md`/`.mmd`, and a management manifest. Regeneration removes obsolete managed views. **Updates refuse unmanaged directories, manually edited generated files, and added handwritten files.** Keep handwritten documents outside the output directory. Files are prepared before directory replacement, with rollback for ordinary write failures. Concurrent writers and power-loss transactions are outside the supported scope.
+
+### Preview a guide on macOS
+
+`render` refuses symlinks anywhere in the output path, including parent directories.
+On macOS, `/tmp` commonly points to `private/tmp`. Even a new directory under `/tmp`
+can trigger this check. Inspect the destination before writing.
+
+```sh
+preview=$(mktemp -d /tmp/c4doc.XXXXXXXX) &&
+  physical=$(cd "$preview" && pwd -P) &&
+  printf '%s\n' "$preview" "$physical"
+readlink /tmp
+```
+
+Confirm that the physical path is the temporary directory you just created. If it is,
+use a new child directory for the generated files. The CLI never follows the link for you.
+
+```sh
+cargo c4doc render docs/c4.json --root . --output "${physical:?}/guide"
+cargo c4doc render docs/c4.json --root . --output "${physical:?}/guide" --check
+```
 
 ## Evidence and validation
 
@@ -199,8 +274,8 @@ Check installed `--help` first. Use `--no-git` only when history is unavailable 
 ## Examples and verification
 
 ```sh
-cargo run --locked -- render examples/c4doc.json --root . --output examples/docs
-cargo run --locked -- render examples/c4doc.json --root . --output examples/docs --check
+cargo run --locked -- render docs/c4.json --root . --output examples/docs
+cargo run --locked -- render docs/c4.json --root . --output examples/docs --check
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all --all-targets

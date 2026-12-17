@@ -19,16 +19,15 @@ flowchart TB
     end
     n_analyze_fn -->|"Creates target traversal state and invokes file"| n_rust_walker
     classDef observed fill:#e8f1fa,stroke:#28577c,color:#132f46
-    classDef inferred fill:#fff4de,stroke:#8a5100,color:#573300,stroke-dasharray:5 5
-    c4doc_legend["Legend (not a model element)<br/>Blue solid boxes: Observed<br/>Orange dashed boxes: Inferred<br/>Solid arrows: Observed<br/>Dotted arrows: Inferred<br/>Observed: cited source, not semantic proof<br/>Inferred: assumption requiring review<br/>Boundary labels name their C4 type<br/>Deployment nesting shows hosting"]
+    c4doc_legend["Legend<br/>Frame: component<br/>Blue solid boxes: Observed<br/>Solid arrows: Observed<br/>Observed: cited source, not semantic proof"]
     style c4doc_legend fill:#fff,stroke:#666,color:#222
 ```
 
 ## Reading notes
 
-This implementation view is for developers changing source traversal. Follow the call from analyze into RustWalker, then use the cited locations to inspect its state and file handling.
+For each selected production target, analyze passes its source file to RustWalker::file. Follow mod declarations from that file. Tests, examples, benchmarks and build scripts are skipped as starting points.
 
-It demonstrates Code notation using a function and a struct. Syntax observations require further interpretation before they become architectural responsibilities.
+Look for the file in modules and unlinked\_rust\_files. If traversal stopped, check diagnostics for the first affected path. A file can be unlinked because it is a test or a build input. Check how it enters the build before concluding that it is unused.
 
 ## Elements
 
@@ -43,4 +42,8 @@ It demonstrates Code notation using a function and a struct. Syntax observations
 | --- | --- | --- | --- |
 | analyze → RustWalker | Creates target traversal state and invokes file | — | Observed: [src/rust\_analysis.rs:118–260](../../src/rust_analysis.rs#L118-L260) |
 
-Continue reading: [How would a broader system map begin?](landscape.md).
+## Your task
+
+- **Investigate a missing Rust module** · Done when you can tell whether the expected target was selected and locate the module or the next diagnostic to investigate.
+
+Next in the full guide: [Who selects the starting files for Rust analysis?](landscape.md).

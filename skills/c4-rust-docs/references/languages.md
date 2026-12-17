@@ -11,8 +11,8 @@ Unless the user supplies a different destination, use these locations relative t
 
 | Language | Example model | Generated output |
 | --- | --- | --- |
-| English | `c4.json` | `docs/c4doc` |
-| Japanese | `c4.ja.json` | `docs/c4doc-ja` |
+| English | `docs/c4.json` | `docs/c4doc` |
+| Japanese | `docs/c4.ja.json` | `docs/c4doc-ja` |
 
 Use `docs/c4doc-ja` for requested Japanese documentation unless another destination is specified,
 even when only Japanese is requested. Keep any existing English edition. Keep the Japanese model
@@ -23,14 +23,16 @@ For example, `docs/c4doc-model.json` becomes `docs/c4doc-model.ja.json`.
 After authoring the Japanese model, render and verify it with the same output path:
 
 ```sh
-cargo c4doc render c4.ja.json --root . --output docs/c4doc-ja
-cargo c4doc render c4.ja.json --root . --output docs/c4doc-ja --check
+cargo c4doc render docs/c4.ja.json --root . --output docs/c4doc-ja
+cargo c4doc render docs/c4.ja.json --root . --output docs/c4doc-ja --check
 ```
 
 ## What to translate
 
 Translate titles, element display names, descriptions, inferred reasons, view descriptions and notes,
-dynamic-step descriptions, questions, and handwritten explanations. Preserve product names,
+dynamic-step descriptions, job situations (`when`), goals, completion criteria (`done_when`),
+questions, and handwritten explanations. Preserve job IDs and the order of each job's
+view IDs. Preserve product names,
 C4 type names, IDs, enum values, schema versions, paths, commands, API methods/routes,
 technology names, line ranges, hashes, and factual claims.
 

@@ -11,11 +11,13 @@ use std::{
     process::ExitCode,
 };
 
+const DEFAULT_MODEL: &str = "docs/c4.json";
+
 #[derive(Parser)]
 #[command(
     version,
     about = "Evidence-backed C4 documentation for coding agents",
-    long_about = "Collect source evidence, compare observations, validate an agent-authored C4 model, and generate Markdown + Mermaid. No LLM calls or repository code execution.\n\nExit codes: 0 success, 1 invalid input/incomplete analysis/stale output/review gate/I/O failure, 2 invalid command usage."
+    long_about = "Collect source evidence, compare observations, validate a C4 model, and generate Markdown + Mermaid. Use guide to find pages by task or source file. No LLM calls or repository code execution.\n\nExit codes: 0 success, 1 invalid input/incomplete analysis/stale output/review gate/I/O failure, 2 invalid command usage."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -72,7 +74,7 @@ enum Command {
     Init {
         #[arg(long)]
         title: String,
-        #[arg(long, default_value = "c4.json")]
+        #[arg(long, default_value = DEFAULT_MODEL)]
         output: PathBuf,
     },
     /// Produce a source citation to attach to an observed claim.
@@ -87,9 +89,24 @@ enum Command {
     },
     /// Print the JSON Schema generated from the model's Rust types.
     Schema,
+    /// Find reading paths and recorded citations by task or source file.
+    Guide {
+        #[arg(default_value = DEFAULT_MODEL)]
+        model: PathBuf,
+        /// Follow this job's views in order. Omit to list all jobs.
+        #[arg(long)]
+        job: Option<String>,
+        /// Limit pages to those citing this repository-relative path.
+        #[arg(long)]
+        source: Option<String>,
+        /// Print the matching jobs, pages, notes and citations as JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Check C4 scopes, references, source ranges, and source digests.
     Check {
-        model: PathBuf,
+        /// Model path. Defaults to docs/c4.json under --root.
+        model: Option<PathBuf>,
         #[arg(long, default_value = ".")]
         root: PathBuf,
         /// Treat inference, open questions, and other warnings as failures.
@@ -100,11 +117,13 @@ enum Command {
     },
     /// Generate all views after validation; protect existing hand-edited files.
     Render {
-        model: PathBuf,
+        /// Model path. Defaults to docs/c4.json under --root.
+        model: Option<PathBuf>,
         #[arg(long, default_value = ".")]
         root: PathBuf,
-        #[arg(long, default_value = "docs/c4")]
-        output: PathBuf,
+        /// Defaults to docs/c4doc under --root. With an explicit MODEL, defaults to docs/c4 in the working directory.
+        #[arg(long)]
+        output: Option<PathBuf>,
         /// Check for stale documents without writing anything (for CI).
         #[arg(long)]
         check: bool,
@@ -189,12 +208,27 @@ fn run(command: Command) -> Result<bool> {
             end,
         } => json(&source::cite(&root, path, start, end)?, None)?,
         Command::Schema => json(&schemars::schema_for!(Model), None)?,
+        Command::Guide {
+            model,
+            job,
+            source,
+            json: machine,
+        } => {
+            let model = load(&model)?;
+            let guide = render::guide::lookup(&model, job.as_deref(), source.as_deref())?;
+            if machine {
+                json(&guide, None)?;
+            } else {
+                write!(io::stdout().lock(), "{guide}").map_err(|e| io_error("stdout", e))?;
+            }
+        }
         Command::Check {
             model,
             root,
             strict,
             json: machine,
         } => {
+            let model = model.unwrap_or_else(|| root.join(DEFAULT_MODEL));
             let report = match load(&model) {
                 Ok(model) => check::validate(&model, &root),
                 Err(error) => check::Report {
@@ -238,8 +272,14 @@ fn run(command: Command) -> Result<bool> {
             check,
             strict,
         } => {
-            let root = dunce::canonicalize(&root).map_err(|e| io_error(&root, e))?;
+            // Preserve the output location of existing `render MODEL` invocations.
+            let output = output.unwrap_or_else(|| match model {
+                Some(_) => PathBuf::from("docs/c4"),
+                None => root.join("docs/c4doc"),
+            });
+            let model = model.unwrap_or_else(|| root.join(DEFAULT_MODEL));
             let output = output::destination(&output)?;
+            let root = dunce::canonicalize(&root).map_err(|e| io_error(&root, e))?;
             let model_path = dunce::canonicalize(&model).map_err(|e| io_error(&model, e))?;
             if model_path.starts_with(&output) {
                 return Err(Error::Invalid(

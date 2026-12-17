@@ -1,7 +1,24 @@
 # C4 alignment and tool direction
 
-Reviewed on 2026-09-14 against the supplied `the-c4-model` checkout and the current
-cargo-c4doc implementation. The tool should help an agent maintain a small, explicit
+## December 2026 · From a reader's task to the source
+
+The [review of all twelve chapters and the appendix](reader-jobs.md) uses the supplied
+working tree as of 2026-12-17. It follows five decisions in two projects, including how
+to keep a guide current, investigate missing analysis results and preserve Poppo history.
+Each chapter identifies a case where the wrong diagram or level of detail would change
+the reader's decision. The review also separates checks the CLI can perform from those
+that need a person to read the code or try the workflow.
+
+The [model](c4.json) can now describe several tasks using the same views. The
+[generated index](../examples/docs/README.md) and `guide --job ID` follow each task's
+order. `guide --source PATH` finds pages to review after an edit. Sequence legends
+carry shared evidence once, and static legends follow the visible styles. For current
+model fields see the [model reference](../skills/c4-rust-docs/references/model.md).
+
+## September 2026 · Initial review
+
+Reviewed on 2026-09-14 against the supplied `the-c4-model` checkout and the
+cargo-c4doc implementation at the time. The tool should help an agent maintain a small, explicit
 architecture model whose views answer readers' questions. Syntax extraction, model
 validation, and repeatable publication support that job; they cannot choose the right
 architecture abstractions on their own.
@@ -136,7 +153,8 @@ the implementation changes below, rather than adding more model fields.
 - Static diagrams include a neutral legend outside architecture boundaries. It has no
   model ID or architectural relationships. Dynamic diagrams include a note explaining
   solid interactions, dashed responses, and the limits of relationship evidence.
-  Arrow labels explicitly say `Relationship evidence: Observed/Inferred`.
+  The first version labeled every message. The December change keeps per-message labels
+  when the evidence varies within the sequence.
 - Markdown legends now match each diagram's notation. The JSON model, source checks,
   model schema version, and protected publication workflow remain compatible.
 - The shared [skill](../skills/c4-rust-docs/SKILL.md) and
@@ -235,7 +253,7 @@ relationship description to “uses” produced no diagnostic for that relations
 See the [model format](../skills/c4-rust-docs/references/model.md) for examples and
 the [drift report](drift.md) for path-based matching and exit behavior.
 
-## Research provenance
+## Research provenance for the initial review
 
 Verification of the initial renderer implementation and documents (before the subsequent
 drift feature; see [its verification cases](drift.md#verification-cases)):

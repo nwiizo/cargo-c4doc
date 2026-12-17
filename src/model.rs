@@ -15,8 +15,22 @@ pub struct Model {
     #[serde(default)]
     pub relationships: Vec<Relationship>,
     pub views: Vec<View>,
+    /// Optional reading paths through the same views for different decisions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub jobs: Vec<Job>,
     #[serde(default)]
     pub questions: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Job {
+    pub id: String,
+    pub when: String,
+    pub goal: String,
+    pub done_when: String,
+    /// View IDs in the order this reader needs them.
+    pub views: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -364,6 +378,7 @@ pub fn starter(title: String) -> Model {
             evidence: Evidence::Inferred { reason: "Initialized from the requested title; no repository research has been performed.".into() },
         }],
         relationships: vec![],
+        jobs: vec![],
         views: vec![View {
             id: "context".into(), kind: ViewKind::Context, title: "System context".into(),
             description: "Identify people and external systems, then add supported relationships.".into(),

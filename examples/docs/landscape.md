@@ -1,44 +1,51 @@
-# How would a broader system map begin?
+# Who selects the starting files for Rust analysis?
 
 [All views](README.md) · [Diagram source](landscape.mmd) · [Evidence](evidence.md)
 
-This minimal Landscape example contains cargo-c4doc and its author without selecting one system as the scope.
+Cargo reports the available targets. cargo-c4doc selects the packages and production targets to explore before it follows any Rust module declarations.
 
 - Kind: System landscape
 - Scope: Cross-system
 
 ```mermaid
 ---
-title: "System landscape: Cross-system — How would a broader system map begin?"
+title: "System landscape: Cross-system — Who selects the starting files for Rust analysis?"
 ---
 flowchart TB
-    accTitle: System landscape: Cross-system — How would a broader system map begin#63;
-    n_author["Developer and coding agent #91;Person#93; — Inspects code and models architecture with evidence"]:::observed
+    accTitle: System landscape: Cross-system — Who selects the starting files for Rust analysis#63;
+    n_author["Documentation author #91;Person#93; — Reviews source and describes the architecture with a coding agent"]:::observed
     n_tool["cargo-c4doc #91;Software system#93; — Supports Rust C4 documentation through analysis#44; change review#44; validation#44; and rendering"]:::observed
+    n_cargo["Cargo #91;Software system#93; — Reports workspace packages and their targets"]:::observed
     n_author -->|"Requests analysis#44; change review#44; model validation#44; and documentation"| n_tool
+    n_tool -->|"Requests the project#39;s packages and targets"| n_cargo
     classDef observed fill:#e8f1fa,stroke:#28577c,color:#132f46
-    classDef inferred fill:#fff4de,stroke:#8a5100,color:#573300,stroke-dasharray:5 5
-    c4doc_legend["Legend (not a model element)<br/>Blue solid boxes: Observed<br/>Orange dashed boxes: Inferred<br/>Solid arrows: Observed<br/>Dotted arrows: Inferred<br/>Observed: cited source, not semantic proof<br/>Inferred: assumption requiring review<br/>Boundary labels name their C4 type<br/>Deployment nesting shows hosting"]
+    c4doc_legend["Legend<br/>Blue solid boxes: Observed<br/>Solid arrows: Observed<br/>Observed: cited source, not semantic proof"]
     style c4doc_legend fill:#fff,stroke:#666,color:#222
 ```
 
 ## Reading notes
 
-This additional view is for authors learning the available notation. It has the same elements as Context because this example models only one system; it does not add an invented ecosystem.
+Run cargo c4doc analyze . and find the expected entry in packages\[\].targets. Compare its source with the file you expected traversal to start from. A package manifest selects that package by default. A virtual workspace manifest selects the workspace members.
 
-In a project guide, add a Landscape view when relationships across multiple systems answer a useful question. It is not a required stop for every reader.
+If the package is missing, check the manifest and any --package selection. If cargo metadata failed, read that error first. Once you find the target, follow its source into the module walker in the Code view.
 
 ## Elements
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| Developer and coding agent | Person | — | Inspects code and models architecture with evidence | Observed: [src/main.rs:14–25](../../src/main.rs#L14-L25) |
-| cargo-c4doc<br/>[How does code become an architecture guide?](context.md)<br/>[What do I need to run?](containers.md)<br/>[How could a local CLI instance be shown?](deployment.md) | Software system | — | Supports Rust C4 documentation through analysis, change review, validation, and rendering | Observed: [src/main.rs:26–114](../../src/main.rs#L26-L114) |
+| Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
+| cargo-c4doc<br/>[How does code become an architecture guide?](context.md)<br/>[What do I need to run?](containers.md)<br/>[How could a local CLI instance be shown?](deployment.md) | Software system | — | Supports Rust C4 documentation through analysis, change review, validation, and rendering | Observed: [src/main.rs:27–133](../../src/main.rs#L27-L133) |
+| Cargo | Software system | — | Reports workspace packages and their targets | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
 
 ## Relationships
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| Developer and coding agent → cargo-c4doc | Requests analysis, change review, model validation, and documentation | — | Observed: [src/main.rs:26–114](../../src/main.rs#L26-L114) |
+| Documentation author → cargo-c4doc | Requests analysis, change review, model validation, and documentation | — | Observed: [src/main.rs:27–133](../../src/main.rs#L27-L133) |
+| cargo-c4doc → Cargo | Requests the project's packages and targets | — | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
 
-Continue reading: [How could a local CLI instance be shown?](deployment.md).
+## Your task
+
+- **Investigate a missing Rust module** → [How does analysis reach the Rust modules?](code.md)
+
+Next in the full guide: [How could a local CLI instance be shown?](deployment.md).

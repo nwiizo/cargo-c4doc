@@ -8,7 +8,7 @@ fn bundled_documents_match_the_model_and_current_source() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .args([
             "render",
-            "examples/c4doc.json",
+            "docs/c4.json",
             "--root",
             ".",
             "--output",

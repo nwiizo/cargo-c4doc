@@ -2,10 +2,49 @@
 
 Use `cargo c4doc schema` for the complete schema. Models are UTF-8 JSON with `schema_version: 1`.
 Unknown fields are rejected. Top-level fields are `title`, `description`, `elements`, `relationships`,
-`views`, and `questions`; relationships and questions may be omitted.
+`views`, `jobs` and `questions`. Relationships, jobs and questions may be omitted.
 
-For a new model, `cargo c4doc init --title <name> --output <new-model.json>` provides a draft
-to replace with inspected responsibilities and evidence. Reuse an existing model for updates.
+For a new model, `cargo c4doc init --title <name>` creates a draft at `docs/c4.json`.
+Use `--output <new-model.json>` to choose another location. Reuse an existing model for updates.
+
+## Reader tasks
+
+Define a task when you know what will bring the reader to the guide. A model can offer
+different ways through the same views. For example, an update can start with the steps
+that fail, then narrow the search to the component responsible for the check.
+
+```json
+{
+  "jobs": [
+    {
+      "id": "update_guide",
+      "when": "A source change has made a citation stale.",
+      "goal": "Update the guide without losing manual edits",
+      "views": ["render_flow", "components"],
+      "done_when": "you have reviewed each affected claim, preserved edits and passed render --check."
+    }
+  ]
+}
+```
+
+Job IDs follow the element ID syntax and are unique among jobs. All three prose fields
+must be nonblank. List at least one existing view ID and use each at most once per job.
+Write `done_when` as the rest of a sentence beginning with “Done when”. These are
+editorial instructions. Checking a model cannot certify that a person completed a task.
+
+Use `cargo c4doc guide [MODEL]` to list tasks and pages. Without jobs it still lists views.
+`--job ID` follows the specified order and shows the reading notes. `--source PATH` matches
+the exact repository-relative path in visible elements, implementation mappings and
+relationships, including steps inside scenario branches. It lists matching ranges once
+per page. A job keeps its full reading path even when only some pages match.
+`--json` returns `schema_version`, `jobs`, `views` (including notes and sources) and
+`limitations`. Invalid models, unknown jobs and paths with no matching page exit with
+status 1. An uncited file may still affect the architecture.
+
+The lookup validates model structure and reads recorded ranges without opening the
+cited files. Use `check MODEL --root ROOT` to detect stale citations. Existing version 1
+models can omit `jobs`. Upgrade the CLI before adding the field. Rust callers constructing
+`Model` directly can set `jobs: Vec::new()`.
 
 ## Elements and evidence
 
@@ -56,7 +95,7 @@ implementing the retry policy. The same file can contribute to several component
 Mappings appear on the evidence page and link from the Elements table.
 When a mapped path changes, `drift --model` lists matching component IDs under
 `mapped_components`. Inspect the changed lines to determine the actual impact.
-The source release includes an example mapping on the validation component in `examples/c4doc.json`.
+The source release includes an example mapping on the validation component in `docs/c4.json`.
 
 Generated fragments such as `#L10-L20` target GitHub's source viewer. Local Markdown/HTML viewers
 may not support them. Check file existence with a link checker and ranges/hashes with `check`;
@@ -164,10 +203,15 @@ Dynamic views use ordered `steps`, not `relationships`. A relationship can repea
 }
 ```
 
-`response: true` reverses the relationship for a response. Evidence is shared from the static
+`response: true` reverses the relationship for a response. Give a later independent
+notification its own relationship from the producer to the consumer, even if the
+consumer subscribed first. Evidence is shared from the static
 relationship; it does not verify scenario ordering or wording as a runtime observation.
 Inspect relevant code, tests, or traces. State conditions that define the scenario in the
 description and record inspection limits in notes.
+The renderer places a shared evidence classification in the sequence legend when all
+steps agree. With mixed classifications each message retains its label. Markdown keeps
+the evidence on every step in both cases.
 
 A step can also be a control block. Every branch needs a label and at least one
 step. `optional` and `loop` take one branch whose label states the condition.

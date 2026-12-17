@@ -32,7 +32,8 @@ jobs:
           cargo install --locked --path "$package_dir" --root "$RUNNER_TEMP/c4doc-install"
           export PATH="$RUNNER_TEMP/c4doc-install/bin:$PATH"
           cargo c4doc --version
-          cargo c4doc render examples/c4doc.json --root . --output examples/docs --check
+          cargo c4doc guide --job update_guide --source src/render.rs --json
+          cargo c4doc render --output examples/docs --check
 
   test:
     name: Test (${{ matrix.os }}, Rust ${{ matrix.toolchain }})

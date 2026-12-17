@@ -36,7 +36,7 @@ pub fn destination(path: &Path) -> Result<PathBuf> {
         match fs::symlink_metadata(&resolved) {
             Ok(metadata) if metadata.file_type().is_symlink() => {
                 return Err(Error::Invalid(format!(
-                    "output paths cannot traverse symlinks: {}",
+                    "output paths cannot traverse symlinks: {}\nChoose an output path without symlinks, including in parent directories.",
                     resolved.display()
                 )));
             }

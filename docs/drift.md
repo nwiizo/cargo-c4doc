@@ -28,7 +28,7 @@ cargo c4doc scan . --output target/c4-after-scan.json
 cargo c4doc drift target/c4-before.json target/c4-after.json \
   --before-scan target/c4-before-scan.json \
   --after-scan target/c4-after-scan.json \
-  --model docs/c4doc-model.json \
+  --model docs/c4.json \
   --output target/c4-drift.json
 ```
 
@@ -113,7 +113,7 @@ Add `--check` when the caller wants a review gate:
 
 ```sh
 cargo c4doc drift target/c4-before.json target/c4-after.json \
-  --model docs/c4doc-model.json --check
+  --model docs/c4.json --check
 ```
 
 | Result | Exit status |

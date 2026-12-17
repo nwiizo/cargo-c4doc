@@ -19,7 +19,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all --all-targets
 cargo +1.100.0 test --locked --all --all-targets
-cargo run --locked -- render examples/c4doc.json --root . --output examples/docs --check
+cargo run --locked -- render docs/c4.json --root . --output examples/docs --check
 cargo package --list --locked
 cargo publish --dry-run --locked
 ```
@@ -32,13 +32,14 @@ includes its normalized manifest and package metadata. See Cargo's
 [packaging documentation](https://doc.rust-lang.org/cargo/commands/cargo-package.html).
 
 The dry run compiles the archive without uploading. Verify installation and the bundled
-example from that archive as well; substitute the release version if it is not 0.1.0:
+example from that archive as well. Use the archive matching the version in `Cargo.toml`.
 
 ```sh
-cargo test --locked --all --all-targets --manifest-path target/package/cargo-c4doc-0.1.0/Cargo.toml
-cargo install --path target/package/cargo-c4doc-0.1.0 --locked --root target/install-check
+cargo test --locked --all --all-targets --manifest-path target/package/cargo-c4doc-0.1.1/Cargo.toml
+cargo install --path target/package/cargo-c4doc-0.1.1 --locked --root target/install-check
 ./target/install-check/bin/cargo-c4doc --version
-./target/install-check/bin/cargo-c4doc render examples/c4doc.json --root . --output examples/docs --check
+./target/install-check/bin/cargo-c4doc guide --job update_guide --source src/render.rs --json
+./target/install-check/bin/cargo-c4doc render --output examples/docs --check
 ```
 
 On Windows, the executable has an `.exe` suffix. The CI package job performs these checks
@@ -60,11 +61,11 @@ cargo publish --locked
 Once crates.io has indexed the release, verify a fresh installation without the checkout:
 
 ```sh
-cargo install cargo-c4doc --version 0.1.0 --locked --root target/registry-install-check
+cargo install cargo-c4doc --version 0.1.1 --locked --root target/registry-install-check
 ./target/registry-install-check/bin/cargo-c4doc --version
 ```
 
-Tag the published source as `v0.1.0`, push that tag, and create a GitHub Release for it.
+Tag the published source as `v0.1.1`, push that tag, and create a GitHub Release for it.
 The tag's source archive contains the skill and examples; link to
 `skills/c4-rust-docs` in the release notes and state that Cargo installs only the CLI.
 Describe changes, the Rust requirement, installation, and known limitations.

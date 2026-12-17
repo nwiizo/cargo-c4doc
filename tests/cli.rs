@@ -39,6 +39,13 @@ fn inferred() -> Value {
     json!({"status": "inferred", "reason": "Example architecture to be confirmed by the owner"})
 }
 
+fn observed(root: &Path) -> Value {
+    let output = cli(root, &["cite", "src/main.rs"]);
+    success(&output);
+    let source: Value = serde_json::from_slice(&output.stdout).unwrap();
+    json!({"status": "observed", "sources": [source]})
+}
+
 fn model() -> Value {
     json!({
         "schema_version": 1,
@@ -95,6 +102,52 @@ fn scan_respects_ignores_and_reports_bounded_text_inventory() {
     assert_eq!(files[0]["lines"], 3);
     assert_eq!(files[0]["sha256"].as_str().unwrap().len(), 64);
     assert!(!String::from_utf8_lossy(&output.stdout).contains("SECRET"));
+}
+
+#[test]
+fn init_places_the_model_beside_the_generated_guide() {
+    let root = fixture();
+    let init = ["init", "--title", "Example"];
+    success(&cli(root.path(), &init));
+    let model = root.path().join("docs/c4.json");
+    let draft = fs::read(&model).unwrap();
+    assert!(!root.path().join("c4.json").exists());
+    success(&cli(root.path(), &["check", "--json"]));
+    success(&cli(root.path(), &["guide"]));
+    success(&cli(root.path(), &["render"]));
+    assert!(root.path().join("docs/c4doc/README.md").is_file());
+    success(&cli(root.path(), &["render", "--check"]));
+    assert_eq!(cli(root.path(), &init).status.code(), Some(1));
+    assert_eq!(fs::read(model).unwrap(), draft);
+}
+
+#[test]
+fn project_defaults_follow_root_and_explicit_paths_keep_their_meaning() {
+    let work = fixture();
+    let root = work.path();
+    success(&cli(
+        root,
+        &[
+            "init",
+            "--title",
+            "Nested",
+            "--output",
+            "project/docs/c4.json",
+        ],
+    ));
+    success(&cli(root, &["check", "--root", "project"]));
+    success(&cli(root, &["render", "--root", "project"]));
+    assert!(root.join("project/docs/c4doc/README.md").is_file());
+    success(&cli(
+        root,
+        &["render", "--root", "project", "--output", "preview"],
+    ));
+    assert!(root.join("preview/README.md").is_file());
+    assert!(!root.join("docs").exists());
+    save_model(root, &model());
+    success(&cli(root, &["render", "c4.json"]));
+    assert!(root.join("docs/c4/README.md").is_file());
+    assert!(!root.join("docs/c4doc").exists());
 }
 
 #[test]
@@ -194,6 +247,154 @@ fn all_views_render_and_check_detects_stale_or_edited_output() {
         fs::read_to_string(root.path().join("docs/context.md")).unwrap(),
         "Manual notes"
     );
+}
+
+#[test]
+fn guide_follows_the_job_and_finds_sources_in_nested_steps() {
+    let root = fixture();
+    let mut value = model();
+    value["jobs"] = json!([{
+        "id":"trace", "when":"A request fails", "goal":"Trace <requests>",
+        "done_when":"The reader can name the API and caller.",
+        "views":["request_flow","containers"]
+    }]);
+    value["relationships"][1]["evidence"] = observed(root.path());
+    value["views"][5]["notes"] = json!(["Inspect the retry condition."]);
+    value["views"][5]["steps"] = json!([{"kind":"optional","branches":[
+        {"label":"On retry","steps":[value["views"][5]["steps"][0]]}
+    ]}]);
+    save_model(root.path(), &value);
+    success(&cli(
+        root.path(),
+        &["render", "c4.json", "--output", "docs/c4doc"],
+    ));
+    let index = fs::read_to_string(root.path().join("docs/c4doc/README.md")).unwrap();
+    assert!(index.contains("A request fails"));
+    assert!(index.contains("Trace &lt;requests&gt;"));
+    assert!(index.contains("The reader can name the API and caller."));
+    assert!(index.find("(request_flow.md)").unwrap() < index.find("(containers.md)").unwrap());
+    let first = fs::read_to_string(root.path().join("docs/c4doc/request_flow.md")).unwrap();
+    assert!(first.contains("**Trace &lt;requests&gt;** → [Containers](containers.md)"));
+    let last = fs::read_to_string(root.path().join("docs/c4doc/containers.md")).unwrap();
+    assert!(last.contains("**Trace &lt;requests&gt;** · Done when The reader can name"));
+
+    fs::rename(
+        root.path().join("c4.json"),
+        root.path().join("docs/c4.json"),
+    )
+    .unwrap();
+    let guide = cli(root.path(), &["guide", "--job", "trace", "--json"]);
+    success(&guide);
+    let report: Value = serde_json::from_slice(&guide.stdout).unwrap();
+    assert_eq!(report["jobs"][0]["id"], "trace");
+    assert_eq!(report["views"][0]["id"], "request_flow");
+    assert_eq!(report["views"][1]["id"], "containers");
+    assert_eq!(report["views"].as_array().unwrap().len(), 2);
+    assert_eq!(report["views"][0]["sources"][0]["path"], "src/main.rs");
+    assert_eq!(report["views"][0]["sources"][0]["start_line"], 1);
+    assert_eq!(report["views"][0]["sources"][0]["end_line"], 3);
+    let overview = cli(root.path(), &["guide"]);
+    success(&overview);
+    let text = String::from_utf8(overview.stdout).unwrap();
+    assert!(text.contains("[trace]"));
+    assert!(!text.contains("src/main.rs:1"));
+    let detail = cli(
+        root.path(),
+        &["guide", "--job", "trace", "--source", "src/main.rs"],
+    );
+    success(&detail);
+    let text = String::from_utf8(detail.stdout).unwrap();
+    assert!(text.contains("Inspect the retry condition."));
+    assert!(text.find("request_flow.md").unwrap() < text.find("containers.md").unwrap());
+    assert!(text.contains("src/main.rs:1-3"));
+
+    fs::write(root.path().join("src/main.rs"), "fn main() {}").unwrap();
+    let lookup = cli(root.path(), &["guide", "--source", "src/main.rs"]);
+    success(&lookup);
+    let text = String::from_utf8(lookup.stdout).unwrap();
+    assert!(text.contains("Trace <requests>"));
+    assert!(text.contains("containers.md") && text.contains("request_flow.md"));
+    assert!(!text.contains("context.md"));
+    assert!(text.contains("src/main.rs:1"));
+    assert!(text.contains("cargo c4doc check"));
+    assert!(
+        !cli(root.path(), &["check", "docs/c4.json"])
+            .status
+            .success()
+    );
+    for args in [
+        ["--job", "missing"],
+        ["--source", "../escape"],
+        ["--source", "src/other.rs"],
+    ] {
+        assert_eq!(
+            cli(root.path(), &["guide", args[0], args[1]]).status.code(),
+            Some(1)
+        );
+    }
+}
+
+#[test]
+fn guide_honors_projection_and_code_mappings_without_jobs() {
+    let root = fixture();
+    let mut value = model();
+    let evidence = observed(root.path());
+    value["elements"][0]["evidence"] = evidence.clone();
+    value["elements"][1]["perspectives"] = json!({"owner":["Platform"]});
+    value["views"][4]["perspective"] = json!({"key":"owner","values":["Platform"]});
+    value["elements"][3]["code_mapping"] = json!({
+        "coverage":"Partial", "entries":[{"source":evidence["sources"][0],"rationale":"Entry point"}]
+    });
+    save_model(root.path(), &value);
+    let output = cli(
+        root.path(),
+        &["guide", "c4.json", "--source", "src/main.rs", "--json"],
+    );
+    success(&output);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let ids: Vec<_> = report["views"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["context", "containers", "components", "request_flow"]);
+    assert_eq!(report["jobs"], json!([]));
+}
+
+#[test]
+fn invalid_jobs_cannot_reach_publication() {
+    let root = fixture();
+    let job = json!({"id":"learn","when":"Joining","goal":"Find an entry point",
+        "done_when":"I can name the caller","views":["context"]});
+    let mut value = model();
+    for (key, invalid) in [
+        ("id", json!("../bad")),
+        ("when", json!(" ")),
+        ("goal", json!("")),
+        ("done_when", json!("")),
+        ("views", json!([])),
+        ("views", json!(["missing"])),
+        ("views", json!(["context", "context"])),
+    ] {
+        value["jobs"] = json!([job]);
+        value["jobs"][0][key] = invalid;
+        save_model(root.path(), &value);
+        let result = cli(root.path(), &["check", "c4.json", "--json"]);
+        assert_eq!(result.status.code(), Some(1));
+        assert!(
+            String::from_utf8_lossy(&result.stdout).contains("job:"),
+            "{key}"
+        );
+    }
+    value["jobs"] = json!([job, job]);
+    save_model(root.path(), &value);
+    assert!(
+        !cli(root.path(), &["render", "c4.json", "--output", "docs"])
+            .status
+            .success()
+    );
+    assert!(!root.path().join("docs").exists());
 }
 
 #[test]
@@ -389,6 +590,7 @@ fn perspective_filters_elements_and_arrows_and_groups_shared_membership() {
     assert!(security.contains("Unassigned") && security.contains("Internal"));
     let diagram = fs::read_to_string(root.path().join("docs/landscape.mmd")).unwrap();
     assert!(diagram.contains("Platform") && !diagram.contains("n_user"));
+    assert!(!diagram.contains("arrows"));
     value["views"][4]["perspective"] = json!({"key":"security","values":["Public"]});
     save_model(root.path(), &value);
     assert!(!cli(root.path(), &["check", "c4.json"]).status.success());
@@ -495,7 +697,14 @@ fn release_views_keep_architecture_context() {
         &["render", "c4.json", "--output", "docs"],
     ));
     for (file, labels) in [
-        ("components.mmd", vec!["subgraph b_app", "subgraph b_api"]),
+        (
+            "components.mmd",
+            vec![
+                "subgraph b_app",
+                "subgraph b_api",
+                "Frames: system and container",
+            ],
+        ),
         ("code.mmd", vec!["Internal"]),
         (
             "deployment.mmd",
@@ -581,15 +790,112 @@ fn standalone_diagrams_explain_scope_notation_and_evidence_without_markdown() {
         if id == "request_flow" {
             assert!(diagram.contains("Relationship evidence: Inferred"));
             assert!(diagram.contains("does not prove execution order"));
-            assert!(diagram.contains("Dashed arrows: responses"));
+            assert!(diagram.contains("Solid arrows: interactions"));
+            assert!(!diagram.contains("Dashed arrows"));
             let markdown = fs::read_to_string(root.path().join("docs/request_flow.md")).unwrap();
             assert!(!markdown.contains("dotted arrows indicate inferred"));
         } else {
-            assert!(diagram.contains("Blue solid boxes: Observed"));
-            assert!(diagram.contains("Dotted arrows: Inferred"));
-            assert!(diagram.contains("not semantic proof"));
+            assert!(diagram.contains("Orange dashed boxes: Inferred"));
+            assert_eq!(
+                diagram.contains("Dotted arrows: Inferred"),
+                view["relationships"].is_array()
+            );
+            assert_eq!(
+                diagram.contains("Deployment nesting shows hosting"),
+                id == "deployment"
+            );
+            assert_eq!(
+                diagram.contains("Frame:"),
+                matches!(id, "containers" | "components" | "code")
+            );
         }
+        assert!(diagram.contains("assumption requiring review"));
+        assert!(!diagram.contains("Observed"));
     }
+}
+
+#[test]
+fn static_legends_distinguish_boxes_arrows_and_host_labels() {
+    let root = fixture();
+    let mut value = model();
+    let evidence = observed(root.path());
+    for i in [0, 2, 5] {
+        value["elements"][i]["evidence"] = evidence.clone();
+    }
+    value["relationships"][1]["evidence"] = evidence;
+    save_model(root.path(), &value);
+    success(&cli(
+        root.path(),
+        &["render", "c4.json", "--output", "docs"],
+    ));
+    let read = |id| fs::read_to_string(root.path().join(format!("docs/{id}.mmd"))).unwrap();
+
+    let containers = read("containers");
+    assert!(containers.contains("Frame: system"));
+    assert!(containers.contains("Blue solid boxes: Observed"));
+    assert!(containers.contains("Solid arrows: Observed"));
+    assert!(containers.contains("not semantic proof"));
+    assert!(!containers.contains("Inferred"));
+    assert!(!containers.contains("Deployment"));
+
+    let context = read("context");
+    assert!(context.contains("Blue solid boxes: Observed"));
+    assert!(context.contains("Orange dashed boxes: Inferred"));
+    assert!(context.contains("Dotted arrows: Inferred"));
+    assert!(!context.contains("Solid arrows"));
+
+    let deployment = read("deployment");
+    assert!(deployment.contains("Deployment nesting shows hosting"));
+    assert!(deployment.contains("not semantic proof"));
+    assert!(deployment.contains("Orange dashed boxes: Inferred"));
+    assert!(!deployment.contains("Blue solid boxes"));
+    assert!(!deployment.contains("arrows"));
+}
+
+#[test]
+fn dynamic_legends_share_only_uniform_relationship_evidence_across_branches() {
+    let root = fixture();
+    let mut value = model();
+    let evidence = observed(root.path());
+    value["relationships"][1]["evidence"] = evidence;
+    let mut second = value["relationships"][1].clone();
+    second["id"] = json!("retry");
+    value["relationships"].as_array_mut().unwrap().push(second);
+    value["views"][5]["steps"] = json!([
+        {"relationship":"requests", "description":"GET /results"},
+        {"kind":"optional", "branches":[{"label":"Retry", "steps":[
+            {"relationship":"retry", "description":"Try again"},
+            {"relationship":"retry", "description":"Return results", "response":true}
+        ]}]}
+    ]);
+    let render = |model: &Value| {
+        save_model(root.path(), model);
+        success(&cli(
+            root.path(),
+            &["render", "c4.json", "--output", "docs"],
+        ));
+        fs::read_to_string(root.path().join("docs/request_flow.mmd")).unwrap()
+    };
+    let uniform = render(&value);
+    assert_eq!(
+        uniform.matches("Relationship evidence: Observed").count(),
+        1
+    );
+    assert!(!uniform.contains("[Relationship evidence:"));
+    assert!(uniform.contains("Dashed arrows: responses"));
+    assert!(uniform.contains("does not prove execution order"));
+    assert!(uniform.contains("assumption requiring review")); // Participants are inferred.
+    let page = fs::read_to_string(root.path().join("docs/request_flow.md")).unwrap();
+    assert!(page.contains(&uniform));
+    assert_eq!(page.matches("../src/main.rs#L1-L3").count(), 3);
+
+    value["relationships"][2]["evidence"] = inferred();
+    let mixed = render(&value);
+    assert!(mixed.contains("GET /results [Relationship evidence: Observed]"));
+    assert!(mixed.contains("Try again [Relationship evidence: Inferred]"));
+    assert!(mixed.contains("n_api-->>n_user: Return results [Relationship evidence: Inferred]"));
+    assert!(mixed.contains("Dashed arrows: responses"));
+    assert!(mixed.contains("does not prove execution order"));
 }
 
 #[test]
@@ -753,12 +1059,10 @@ fn scan_limits_and_binary_files_are_visible_to_the_agent() {
 fn strict_check_accepts_sourced_model_and_json_reports_parse_errors() {
     let root = fixture();
     let mut value = model();
-    let output = cli(root.path(), &["cite", "src/main.rs"]);
-    success(&output);
-    let source: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let evidence = observed(root.path());
     for group in ["elements", "relationships"] {
         for item in value[group].as_array_mut().unwrap() {
-            item["evidence"] = json!({"status":"observed", "sources":[source.clone()]});
+            item["evidence"] = evidence.clone();
         }
     }
     value["questions"] = json!([]);
@@ -831,16 +1135,21 @@ fn symlinks_cannot_escape_source_or_output_boundaries() {
         Some(1)
     );
     save_model(root.path(), &model());
-    assert_eq!(
-        cli(
-            root.path(),
-            &["render", "c4.json", "--output", "linked/docs"]
-        )
-        .status
-        .code(),
-        Some(1)
+    let refused = cli(
+        root.path(),
+        &["render", "c4.json", "--output", "linked/docs"],
     );
+    assert_eq!(refused.status.code(), Some(1));
     assert!(!outside.path().join("docs").exists());
+    let error = String::from_utf8_lossy(&refused.stderr);
+    assert!(error.contains("output paths cannot traverse symlinks:"));
+    assert!(error.contains("/linked"));
+    assert!(error.contains("without symlinks"), "{error}");
+    success(&cli(outside.path(), &["init", "--title", "Outside"]));
+    let refused = cli(root.path(), &["render", "--root", "linked"]);
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("without symlinks"));
+    assert!(!outside.path().join("docs/c4doc").exists());
     success(&cli(
         root.path(),
         &["render", "c4.json", "--output", "docs"],

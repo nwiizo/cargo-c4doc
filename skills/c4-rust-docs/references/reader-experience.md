@@ -16,6 +16,21 @@ the order that helps this audience, usually purpose → execution boundaries →
 → one interaction. A small project may only need the first two. Optional examples of other
 view types must explain why they are included.
 
+## Test the task against a real decision
+
+Use the issue, user story or command that triggered the work to name a situation.
+For example, “A module is missing from analysis” gives a maintainer a place to start.
+“For developers” alone leaves the decision open. Look for a concrete consequence of
+getting it wrong, such as replacing handwritten notes or reporting the wrong count.
+Describe the check the reader can perform to resolve that concern.
+
+For each [job](model.md#reader-tasks), try the shortest route that answers the question.
+An update may start with a Dynamic view, then use a Component view to locate a check.
+Follow the task link on the first page. On the last page, try the stated check using only
+the instructions and evidence on that route. If the answer needs another page, add the
+missing condition or link. If a page changes no decision, remove it from the route.
+Keep a single general reading order when it already serves the whole guide.
+
 ## Write each view in layers
 
 - `title`: a question the reader has, or a concrete action. For example, "What do the CLI and
