@@ -25,7 +25,7 @@ flowchart TB
 
 ## Reading notes
 
-Run cargo c4doc analyze . and find the expected entry in packages\[\].targets. Compare its source with the file you expected traversal to start from. A package manifest selects that package by default. A virtual workspace manifest selects the workspace members.
+Save an analysis with cargo c4doc analyze . --output target/observations.json using an unused filename. Run cargo c4doc explore target/observations.json and check the Cargo targets. A package manifest selects that package by default. A virtual workspace manifest selects the workspace members.
 
 If the package is missing, check the manifest and any --package selection. If cargo metadata failed, read that error first. Once you find the target, follow its source into the module walker in the Code view.
 
@@ -34,15 +34,15 @@ If the package is missing, check the manifest and any --package selection. If ca
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
 | Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
-| cargo-c4doc<br/>[How does code become an architecture guide?](context.md)<br/>[What do I need to run?](containers.md)<br/>[How could a local CLI instance be shown?](deployment.md) | Software system | — | Supports Rust C4 documentation through analysis, change review, validation, and rendering | Observed: [src/main.rs:27–133](../../src/main.rs#L27-L133) |
-| Cargo | Software system | — | Reports workspace packages and their targets | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
+| cargo-c4doc<br/>[How does code become an architecture guide?](context.md)<br/>[What do I need to run?](containers.md)<br/>[How could a local CLI instance be shown?](deployment.md) | Software system | — | Supports Rust C4 documentation through analysis, change review, validation, and rendering | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Cargo | Software system | — | Reports workspace packages and their targets | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
 
 ## Relationships
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| Documentation author → cargo-c4doc | Requests analysis, change review, model validation, and documentation | — | Observed: [src/main.rs:27–133](../../src/main.rs#L27-L133) |
-| cargo-c4doc → Cargo | Requests the project's packages and targets | — | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
+| Documentation author → cargo-c4doc | Requests analysis, change review, model validation, and documentation | — | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| cargo-c4doc → Cargo | Requests the project's packages and targets | — | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
 
 ## Your task
 

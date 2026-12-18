@@ -57,6 +57,57 @@ fn save_json(root: &Path, name: &str, value: &Value) {
 }
 
 #[test]
+fn review_routes_removed_sources_and_keeps_uncited_additions_visible() {
+    let root = fixture();
+    let path = root.path();
+    let main = path.join("src/main.rs");
+    fs::write(&main, "mod old; fn main() { old::serve(); }").unwrap();
+    fs::write(path.join("src/old.rs"), "pub fn serve() {}").unwrap();
+    snapshot(path, "before");
+    let citation = cli(path, &["cite", "src/old.rs"]);
+    success(&citation);
+    let source: Value = serde_json::from_slice(&citation.stdout).unwrap();
+    fs::create_dir(path.join("docs")).unwrap();
+    save_json(
+        path,
+        "docs/c4.json",
+        &json!({
+            "schema_version":1, "title":"Runtime", "description":"Inspect the service",
+            "elements":[{"id":"service","kind":"system","name":"Example","description":"Serves requests",
+                "evidence":{"status":"observed","sources":[source]}}],
+            "views":[{"id":"overview","kind":"context","scope":"service","title":"What runs?",
+                "description":"One service","elements":["service"]}],
+            "jobs":[{"id":"start","when":"Deploying","goal":"Identify the service","done_when":"the service is known","views":["overview"]}]
+        }),
+    );
+    fs::rename(path.join("src/old.rs"), path.join("src/new.rs")).unwrap();
+    fs::write(&main, "mod new; fn main() { new::serve(); }").unwrap();
+    snapshot(path, "after");
+    let args = ["drift", "target/before.json", "target/after.json"];
+    let plain = cli(path, &[&args[..], &["--model", "docs/c4.json"]].concat());
+    success(&plain);
+    let raw: Value = serde_json::from_slice(&plain.stdout).unwrap();
+    assert!(raw.get("review").is_none());
+    let output = cli(path, &[&args[..], &["--review", "--check"]].concat());
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["changes"], raw["changes"]);
+    let review = &report["review"];
+    assert_eq!(review["src/old.rs"]["views"], json!(["overview"]));
+    assert_eq!(review["src/old.rs"]["jobs"], json!(["start"]));
+    assert_eq!(review["src/old.rs"]["cited"], true);
+    assert_eq!(review["src/new.rs"]["cited"], false);
+    assert_eq!(review["src/new.rs"]["views"], json!([]));
+    assert_eq!(review["src/main.rs"]["requires_review"], true);
+    let custom = cli(
+        path,
+        &[&args[..], &["--review", "--model", "docs/c4.json"]].concat(),
+    );
+    success(&custom);
+    assert_eq!(output.stdout, custom.stdout);
+}
+
+#[test]
 fn new_runtime_candidates_and_cited_source_changes_require_review() {
     let root = fixture();
     snapshot(root.path(), "before");

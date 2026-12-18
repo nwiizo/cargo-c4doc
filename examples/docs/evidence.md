@@ -7,30 +7,41 @@ Source digests cover the complete file. After a source changes, inspect the affe
 | Claim | Status and references |
 | --- | --- |
 | Element: Documentation author | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
-| Element: cargo-c4doc | Observed: [src/main.rs:27–133](../../src/main.rs#L27-L133) |
-| Element: Cargo | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
-| Element: cargo-c4doc CLI | Observed: [src/main.rs:154–339](../../src/main.rs#L154-L339) |
-| Element: Command dispatch | Observed: [src/main.rs:154–321](../../src/main.rs#L154-L321) |
-| Element: Rust structural analysis | Observed: [src/rust\_analysis.rs:118–260](../../src/rust_analysis.rs#L118-L260) |
-| Element: Observation comparison | Observed: [src/drift.rs:353–437](../../src/drift.rs#L353-L437) |
+| Element: cargo-c4doc | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Element: Cargo | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
+| Element: cargo-c4doc CLI | Observed: [src/main.rs:189–396](../../src/main.rs#L189-L396) |
+| Element: Command dispatch | Observed: [src/main.rs:189–378](../../src/main.rs#L189-L378) |
+| Element: Rust structural analysis | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262); [src/rust\_analysis/explore.rs:204–328](../../src/rust_analysis/explore.rs#L204-L328) |
+| Element: Observation comparison | Observed: [src/drift.rs:349–498](../../src/drift.rs#L349-L498) |
 | Element: C4 model validation | Observed: [src/check.rs:58–327](../../src/check.rs#L58-L327) |
-| Element: Document rendering | Observed: [src/render.rs:10–313](../../src/render.rs#L10-L313); [src/render/guide.rs:33–123](../../src/render/guide.rs#L33-L123) |
+| Element: Document rendering | Observed: [src/render.rs:10–313](../../src/render.rs#L10-L313); [src/render/guide.rs:44–167](../../src/render/guide.rs#L44-L167) |
 | Element: Output publication | Observed: [src/output.rs:19–46](../../src/output.rs#L19-L46); [src/output.rs:88–162](../../src/output.rs#L88-L162) |
-| Element: analyze | Observed: [src/rust\_analysis.rs:118–260](../../src/rust_analysis.rs#L118-L260) |
-| Element: RustWalker | Observed: [src/rust\_analysis.rs:278–285](../../src/rust_analysis.rs#L278-L285); [src/rust\_analysis.rs:300–369](../../src/rust_analysis.rs#L300-L369) |
+| Element: analyze | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
+| Element: RustWalker | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–371](../../src/rust_analysis.rs#L302-L371) |
 | Element: Developer workstation | **Inferred**: Illustrates local CLI execution; no specific host or production environment was investigated. |
 | Element: CLI process | **Inferred**: Represents one CLI invocation to demonstrate deployment notation. |
-| Relationship: Requests analysis, change review, model validation, and documentation | Observed: [src/main.rs:27–133](../../src/main.rs#L27-L133) |
-| Relationship: Requests the project's packages and targets | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
-| Relationship: Requests target metadata during analysis | Observed: [src/rust\_analysis.rs:128–152](../../src/rust_analysis.rs#L128-L152) |
-| Relationship: Supplies arguments and models, then reads results | Observed: [src/main.rs:154–339](../../src/main.rs#L154-L339) |
-| Relationship: Requests the selected Rust project's structure | Observed: [src/main.rs:156–164](../../src/main.rs#L156-L164) |
-| Relationship: Compares saved observations and optionally applies the review gate | Observed: [src/main.rs:186–203](../../src/main.rs#L186-L203) |
-| Relationship: Requests model diagnostics | Observed: [src/main.rs:225–267](../../src/main.rs#L225-L267) |
-| Relationship: Builds documents from a validated model | Observed: [src/main.rs:268–318](../../src/main.rs#L268-L318) |
+| Relationship: Requests analysis, change review, model validation, and documentation | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Relationship: Requests the project's packages and targets | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
+| Relationship: Requests target metadata during analysis | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
+| Relationship: Supplies arguments and models, then reads results | Observed: [src/main.rs:189–396](../../src/main.rs#L189-L396) |
+| Relationship: Collects or explores Rust observations | Observed: [src/main.rs:191–222](../../src/main.rs#L191-L222) |
+| Relationship: Compares saved observations and optionally applies the review gate | Observed: [src/main.rs:244–264](../../src/main.rs#L244-L264) |
+| Relationship: Requests model diagnostics | Observed: [src/main.rs:282–324](../../src/main.rs#L282-L324) |
+| Relationship: Builds documents from a validated model | Observed: [src/main.rs:325–375](../../src/main.rs#L325-L375) |
 | Relationship: Validates the model and citations before rendering | Observed: [src/render.rs:10–23](../../src/render.rs#L10-L23) |
-| Relationship: Saves documents or compares them with existing output | Observed: [src/main.rs:309–317](../../src/main.rs#L309-L317) |
-| Relationship: Creates target traversal state and invokes file | Observed: [src/rust\_analysis.rs:118–260](../../src/rust_analysis.rs#L118-L260) |
+| Relationship: Saves documents or compares them with existing output | Observed: [src/main.rs:366–374](../../src/main.rs#L366-L374) |
+| Relationship: Creates target traversal state and invokes file | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
+
+<a id="implementation-analysis"></a>
+
+## Implementation of Rust structural analysis
+
+How explore finds names to investigate and connects source locations to the guide.
+
+| Source | Contribution |
+| --- | --- |
+| [src/rust\_analysis/explore.rs:126–168](../../src/rust_analysis/explore.rs#L126-L168) | Groups calls by their final name before pagination. Even a single matching definition needs a receiver or import check. |
+| [src/rust\_analysis/explore/evidence.rs:35–139](../../src/rust_analysis/explore/evidence.rs#L35-L139) | Compares file digests before matching visible citations to Rust ranges, then lists the pages and reader tasks that use those claims. |
 
 <a id="implementation-validation"></a>
 

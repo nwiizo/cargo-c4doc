@@ -259,12 +259,8 @@ fn scan_observations(inventory: &Inventory, rust: &Observations) -> Result<Obser
     Ok(observations)
 }
 
-fn model_paths(model: Option<&Path>) -> Result<ModelPaths> {
+fn model_paths(model: &Model) -> Result<ModelPaths> {
     let mut index = ModelPaths::default();
-    let Some(path) = model else {
-        return Ok(index);
-    };
-    let model: Model = read_json(path)?;
     version(model.schema_version)?;
     let claims = model
         .elements
@@ -356,11 +352,76 @@ pub fn compare_files(
     model: Option<&Path>,
     scans: Option<(&Path, &Path)>,
 ) -> Result<Report> {
+    let model = model.map(read_json::<Model>).transpose()?;
+    let paths = model.as_ref().map(model_paths).transpose()?;
+    compare(before, after, paths.as_ref(), scans)
+}
+
+#[derive(Serialize)]
+pub struct ReviewReport {
+    #[serde(flatten)]
+    pub report: Report,
+    review: BTreeMap<String, ReviewPath>,
+}
+
+#[derive(Default, Serialize)]
+struct ReviewPath {
+    requires_review: bool,
+    cited: bool,
+    views: Vec<String>,
+    jobs: Vec<String>,
+}
+
+/// Connect every changed path, including removals and uncited additions, to
+/// the supplied model. A visible citation never clears the review gate.
+pub fn review_files(
+    before: &Path,
+    after: &Path,
+    model: &Path,
+    scans: Option<(&Path, &Path)>,
+) -> Result<ReviewReport> {
+    let model: Model = read_json(model)?;
+    let index = crate::render::guide::Index::new(&model)?;
+    let paths = model_paths(&model)?;
+    let report = compare(before, after, Some(&paths), scans)?;
+    let mut review = BTreeMap::<String, ReviewPath>::new();
+    for change in &report.changes {
+        for path in &change.paths {
+            let entry = review.entry(path.clone()).or_default();
+            entry.requires_review |= change.requires_review;
+            entry.cited = paths.claims.contains_key(path) || paths.components.contains_key(path);
+        }
+    }
+    for view in &model.views {
+        for claim in index.citations(view) {
+            if let Some(entry) = review.get_mut(&claim.source.path)
+                && entry.views.last() != Some(&view.id)
+            {
+                entry.views.push(view.id.clone());
+            }
+        }
+    }
+    for entry in review.values_mut().filter(|entry| !entry.views.is_empty()) {
+        entry.jobs = model
+            .jobs
+            .iter()
+            .filter(|job| job.views.iter().any(|id| entry.views.contains(id)))
+            .map(|job| job.id.clone())
+            .collect();
+    }
+    Ok(ReviewReport { report, review })
+}
+
+fn compare(
+    before: &Path,
+    after: &Path,
+    model: Option<&ModelPaths>,
+    scans: Option<(&Path, &Path)>,
+) -> Result<Report> {
     let mut before: Analysis = read_json(before)?;
     let mut after: Analysis = read_json(after)?;
     let mut old = observations(&mut before)?;
     let mut new = observations(&mut after)?;
-    let index = model_paths(model)?;
     let scope = |analysis: &Analysis| -> BTreeSet<_> {
         analysis
             .packages
@@ -429,7 +490,7 @@ pub fn compare_files(
         }
     }
     if report.coverage.rust {
-        report.changes = changes(&old, &new, &index);
+        report.changes = changes(&old, &new, model.unwrap_or(&ModelPaths::default()));
     }
     report.complete = report.diagnostics.is_empty();
     report.review_required = !report.complete || report.changes.iter().any(|c| c.requires_review);

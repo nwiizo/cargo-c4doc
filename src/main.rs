@@ -17,7 +17,7 @@ const DEFAULT_MODEL: &str = "docs/c4.json";
 #[command(
     version,
     about = "Evidence-backed C4 documentation for coding agents",
-    long_about = "Collect source evidence, compare observations, validate a C4 model, and generate Markdown + Mermaid. Use guide to find pages by task or source file. No LLM calls or repository code execution.\n\nExit codes: 0 success, 1 invalid input/incomplete analysis/stale output/review gate/I/O failure, 2 invalid command usage."
+    long_about = "Collect source evidence, compare observations, validate a C4 model, and generate Markdown + Mermaid. Use explore to investigate saved Rust observations and guide to find modeled pages. No LLM calls or repository code execution.\n\nExit codes: 0 success, 1 invalid input/incomplete analysis/stale output/review gate/I/O failure, 2 invalid command usage."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -35,6 +35,30 @@ enum Command {
         package: Option<String>,
         #[arg(long)]
         output: Option<PathBuf>,
+    },
+    /// Explore saved analyze JSON from Cargo targets down to definitions and calls.
+    Explore {
+        /// An existing analyze result. No checkout or C4 model is needed.
+        analysis: PathBuf,
+        /// Connect Rust observations to visible C4 claims, pages and reader tasks.
+        #[arg(long)]
+        model: Option<PathBuf>,
+        /// List definitions and imports in one exact source_root-relative file.
+        #[arg(long)]
+        source: Option<String>,
+        /// Find an exact item name, its calls and same-name call sites across the snapshot.
+        /// With --source, only definitions and their calls are narrowed to the file.
+        #[arg(long)]
+        symbol: Option<String>,
+        /// Maximum entries per section.
+        #[arg(long, default_value = "20", value_parser = clap::value_parser!(u32).range(1..=100))]
+        limit: u32,
+        /// Skip this many entries in each section.
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        /// Print JSON with section totals, a continuation offset and recorded citations.
+        #[arg(long)]
+        json: bool,
     },
     /// List source files with line counts and SHA-256; never emit file contents.
     Scan {
@@ -57,6 +81,9 @@ enum Command {
         /// Annotate changed paths with cited claims and mapped components from this model.
         #[arg(long)]
         model: Option<PathBuf>,
+        /// List pages and reader tasks per changed path. Defaults to docs/c4.json.
+        #[arg(long)]
+        review: bool,
         /// Previous scan JSON, collected from analyze's source_root.
         #[arg(long, requires = "after_scan")]
         before_scan: Option<PathBuf>,
@@ -144,6 +171,14 @@ fn json<T: Serialize>(value: &T, path: Option<&Path>) -> Result<()> {
     }
 }
 
+fn print_report(report: &(impl Serialize + std::fmt::Display), machine: bool) -> Result<()> {
+    if machine {
+        json(report, None)
+    } else {
+        write!(io::stdout().lock(), "{report}").map_err(|e| io_error("stdout", e))
+    }
+}
+
 fn load(path: &Path) -> Result<Model> {
     Ok(serde_json::from_slice(&source::read_bounded(
         path,
@@ -161,6 +196,29 @@ fn run(command: Command) -> Result<bool> {
             let analysis = rust_analysis::analyze(&path, package.as_deref())?;
             json(&analysis, output.as_deref())?;
             return Ok(analysis.complete);
+        }
+        Command::Explore {
+            analysis,
+            model,
+            source,
+            symbol,
+            limit,
+            offset,
+            json: machine,
+        } => {
+            let saved =
+                serde_json::from_slice(&source::read_bounded(&analysis, 32 * 1024 * 1024)?)?;
+            let model = model.as_deref().map(load).transpose()?;
+            let report = rust_analysis::explore::lookup(
+                &saved,
+                model.as_ref(),
+                source.as_deref(),
+                symbol.as_deref(),
+                limit as usize,
+                offset,
+            )?;
+            print_report(&report, machine)?;
+            return Ok(report.complete);
         }
         Command::Scan {
             root,
@@ -187,17 +245,20 @@ fn run(command: Command) -> Result<bool> {
             before,
             after,
             model,
+            review,
             before_scan,
             after_scan,
             check,
             output,
         } => {
-            let report = drift::compare_files(
-                &before,
-                &after,
-                model.as_deref(),
-                before_scan.as_deref().zip(after_scan.as_deref()),
-            )?;
+            let scans = before_scan.as_deref().zip(after_scan.as_deref());
+            if review {
+                let model = model.as_deref().unwrap_or(Path::new(DEFAULT_MODEL));
+                let result = drift::review_files(&before, &after, model, scans)?;
+                json(&result, output.as_deref())?;
+                return Ok(result.report.complete && (!check || !result.report.review_required));
+            }
+            let report = drift::compare_files(&before, &after, model.as_deref(), scans)?;
             json(&report, output.as_deref())?;
             return Ok(report.complete && (!check || !report.review_required));
         }
@@ -216,11 +277,7 @@ fn run(command: Command) -> Result<bool> {
         } => {
             let model = load(&model)?;
             let guide = render::guide::lookup(&model, job.as_deref(), source.as_deref())?;
-            if machine {
-                json(&guide, None)?;
-            } else {
-                write!(io::stdout().lock(), "{guide}").map_err(|e| io_error("stdout", e))?;
-            }
+            print_report(&guide, machine)?;
         }
         Command::Check {
             model,

@@ -335,6 +335,119 @@ fn guide_follows_the_job_and_finds_sources_in_nested_steps() {
 }
 
 #[test]
+fn explore_links_definitions_and_call_sites_to_visible_model_claims() {
+    let root = fixture();
+    fs::write(
+        root.path().join("Cargo.toml"),
+        "[package]\nname = \"example\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    fs::write(
+        root.path().join("src/main.rs"),
+        "fn main() { serve(); }\nfn serve() {}\nfn unrelated() {}\n",
+    )
+    .unwrap();
+    let mut value = model();
+    let citation = |line| {
+        let mut evidence = observed(root.path());
+        evidence["sources"][0]["start_line"] = json!(line);
+        evidence["sources"][0]["end_line"] = json!(line);
+        evidence
+    };
+    value["elements"][0]["evidence"] = citation(2);
+    value["elements"][1]["perspectives"] = json!({"owner":["Platform"]});
+    value["views"][4]["perspective"] = json!({"key":"owner","values":["Platform"]});
+    value["elements"][3]["code_mapping"] = json!({
+        "coverage":"Request handling", "entries":[{"source":citation(2)["sources"][0],"rationale":"Entry point"}]
+    });
+    value["elements"][4]["evidence"] = citation(3);
+    value["relationships"][1]["evidence"] = citation(1);
+    value["views"][5]["steps"] = json!([{"kind":"optional","branches":[
+        {"label":"On retry","steps":[value["views"][5]["steps"][0],value["views"][5]["steps"][0]]}
+    ]}]);
+    value["jobs"] = json!([{"id":"review","when":"On change","goal":"Trace a request","done_when":"the caller is known","views":["request_flow"]}]);
+    save_model(root.path(), &value);
+    success(&cli(
+        root.path(),
+        &["analyze", ".", "--output", "saved.json"],
+    ));
+    let args = [
+        "explore",
+        "saved.json",
+        "--symbol",
+        "serve",
+        "--model",
+        "c4.json",
+        "--json",
+    ];
+    let run = || {
+        let out = cli(root.path(), &args);
+        success(&out);
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    let report = run();
+    let matches = report["model_matches"]["entries"].as_array().unwrap();
+    assert_eq!(matches.len(), 3);
+    let request = matches.iter().find(|m| m["id"] == "requests").unwrap();
+    assert_eq!(request["kind"], "relationship");
+    assert_eq!(request["matched_by"], "call_site");
+    assert_eq!(request["views"], json!(["containers", "request_flow"]));
+    assert_eq!(request["jobs"], json!(["review"]));
+    let user = matches.iter().find(|m| m["id"] == "user").unwrap();
+    assert_eq!(user["matched_by"], "definition");
+    assert!(
+        !user["views"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("landscape"))
+    );
+    assert!(
+        matches
+            .iter()
+            .any(|m| m["kind"] == "mapping" && m["description"] == "Entry point")
+    );
+    let by_file = cli(
+        root.path(),
+        &[
+            "explore",
+            "saved.json",
+            "--source",
+            "src/main.rs",
+            "--model",
+            "c4.json",
+            "--limit",
+            "1",
+            "--offset",
+            "3",
+            "--json",
+        ],
+    );
+    success(&by_file);
+    let last: Value = serde_json::from_slice(&by_file.stdout).unwrap();
+    assert_eq!(last["model_matches"]["total"], 4);
+    assert_eq!(last["model_matches"]["entries"][0]["id"], "main_fn");
+    assert_eq!(last["model_matches"]["entries"][0]["matched_by"], "file");
+    assert!(last["next_offset"].is_null());
+    value["relationships"][1]["evidence"]["sources"][0]["sha256"] = json!("0".repeat(64));
+    save_model(root.path(), &value);
+    let stale = run();
+    assert!(
+        stale["model_matches"]["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["id"] == "requests" && m["matched_by"] == "hash_mismatch")
+    );
+    let text = cli(root.path(), &args[..args.len() - 1]);
+    success(&text);
+    let text = String::from_utf8(text.stdout).unwrap();
+    assert!(text.contains("request_flow.md") && text.contains("hash mismatch"));
+    value["views"][0]["elements"] = json!(["missing"]);
+    save_model(root.path(), &value);
+    assert_eq!(cli(root.path(), &args).status.code(), Some(1));
+}
+
+#[test]
 fn guide_honors_projection_and_code_mappings_without_jobs() {
     let root = fixture();
     let mut value = model();

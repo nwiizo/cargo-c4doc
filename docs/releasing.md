@@ -35,8 +35,8 @@ The dry run compiles the archive without uploading. Verify installation and the 
 example from that archive as well. Use the archive matching the version in `Cargo.toml`.
 
 ```sh
-cargo test --locked --all --all-targets --manifest-path target/package/cargo-c4doc-0.1.1/Cargo.toml
-cargo install --path target/package/cargo-c4doc-0.1.1 --locked --root target/install-check
+cargo test --locked --all --all-targets --manifest-path target/package/cargo-c4doc-0.1.2/Cargo.toml
+cargo install --path target/package/cargo-c4doc-0.1.2 --locked --root target/install-check
 ./target/install-check/bin/cargo-c4doc --version
 ./target/install-check/bin/cargo-c4doc guide --job update_guide --source src/render.rs --json
 ./target/install-check/bin/cargo-c4doc render --output examples/docs --check
@@ -61,11 +61,11 @@ cargo publish --locked
 Once crates.io has indexed the release, verify a fresh installation without the checkout:
 
 ```sh
-cargo install cargo-c4doc --version 0.1.1 --locked --root target/registry-install-check
+cargo install cargo-c4doc --version 0.1.2 --locked --root target/registry-install-check
 ./target/registry-install-check/bin/cargo-c4doc --version
 ```
 
-Tag the published source as `v0.1.1`, push that tag, and create a GitHub Release for it.
+Tag the published source as `v0.1.2`, push that tag, and create a GitHub Release for it.
 The tag's source archive contains the skill and examples; link to
 `skills/c4-rust-docs` in the release notes and state that Cargo installs only the CLI.
 Describe changes, the Rust requirement, installation, and known limitations.

@@ -35,15 +35,3 @@ architectural correctness. Do not add diagrams simply to fill four levels or sev
 For each difference, record the passage, code/C4 evidence, consequence for readers, and response.
 Separate current architecture from improvement proposals. Inspect supplied C4 publications and
 identify the actual version, including local changes.
-
-## Lessons from cargo-coupling
-
-CLI and Axum were modes of one binary; the browser UI ran separately. RustEmbed assets coexisted
-with unpkg.com imports, so embedding did not establish offline operation. `main` and `web::design`
-used shared `assess` logic. `GET /api/design` selected cached results or comparison assessment
-according to its query. Reconfirm these patterns in each target before generalizing.
-
-Passing `check --strict` establishes structure and citation file/range/hash consistency, not semantic
-support, conditional ordering, or coverage of new dependencies. Rust `complete: true` has similar
-limits. Distinguish gaps resolved by reading code from organizational, operational, or planning
-information that people must supply.

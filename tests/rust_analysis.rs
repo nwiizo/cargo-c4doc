@@ -14,6 +14,229 @@ fn analyze(path: &Path) -> Output {
         .unwrap()
 }
 
+fn snapshot() -> tempfile::NamedTempFile {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join("src")).unwrap();
+    fs::write(
+        root.path().join("Cargo.toml"),
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    fs::write(root.path().join("src/main.rs"),
+        "mod api;\nmod api_v2;\nfn main() { api::run::<u8>(); api_v2::Server.run(); rerun(); }\nfn rerun() {}\n").unwrap();
+    fs::write(root.path().join("src/api.rs"),
+        "use std::io;\n#[cfg(feature = \"cli\")]\npub fn run<T>() {\n    prepare();\n    finish();\n}\nfn prepare() {}\nfn finish() {}\n").unwrap();
+    fs::write(
+        root.path().join("src/api_v2.rs"),
+        "pub struct Server;\nimpl Server { pub fn run(self) { other(); } }\n",
+    )
+    .unwrap();
+    fs::write(root.path().join("src/orphan.rs"), "fn run() {}").unwrap();
+    let output = analyze(root.path());
+    assert!(output.status.success(), "{output:?}");
+    let file = tempfile::NamedTempFile::new().unwrap();
+    fs::write(file.path(), output.stdout).unwrap();
+    // Drop the checkout. A saved observation must suffice, even after a source edit.
+    file
+}
+
+fn explore(path: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cargo-c4doc"))
+        .arg("explore")
+        .arg(path)
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn page(path: &Path, args: &[&str]) -> Value {
+    let output = explore(path, &[args, &["--json"]].concat());
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn explore_narrows_from_targets_to_source_without_the_checkout() {
+    let file = snapshot();
+    let overview = page(file.path(), &["--limit", "1"]);
+    assert_eq!(overview["schema_version"], 1);
+    assert_eq!(overview["summary"]["files"], 3);
+    assert_eq!(overview["summary"]["definitions"], 7);
+    assert_eq!(overview["summary"]["calls"], 6);
+    assert_eq!(
+        overview["results"]["targets"]["entries"][0]["source"],
+        "src/main.rs"
+    );
+    assert_eq!(overview["results"]["modules"]["total"], 3);
+    assert_eq!(
+        overview["results"]["unlinked"]["entries"][0],
+        "src/orphan.rs"
+    );
+    assert_eq!(overview["next_offset"], 1);
+
+    let source = page(file.path(), &["--source", "src/api.rs"]);
+    let results = &source["results"];
+    assert_eq!(results["definitions"]["total"], 3);
+    assert_eq!(
+        results["imports"]["entries"][0]["expression"],
+        "use std::io;"
+    );
+    let run = &results["definitions"]["entries"][0];
+    assert_eq!(run["name"], "run");
+    assert_eq!(run["attributes"][0], "#[cfg(feature = \"cli\")]");
+    assert_eq!(run["source"]["start_line"], 3);
+    assert_eq!(run["source"]["end_line"], 6);
+    assert_eq!(run["source"]["sha256"].as_str().unwrap().len(), 64);
+    assert!(run.get("calls").is_none());
+}
+
+#[test]
+fn explore_preserves_ambiguous_call_sites_and_pages_calls_independently() {
+    let file = snapshot();
+    let all = page(file.path(), &["--symbol", "run"]);
+    let results = &all["results"];
+    assert_eq!(results["definitions"]["total"], 2);
+    assert_eq!(results["definitions"]["entries"][1]["owner"], "impl Server");
+    assert_eq!(results["calls"]["total"], 3);
+    let sites = &results["call_sites"];
+    assert_eq!(sites["total"], 2);
+    let expressions: std::collections::BTreeSet<_> = sites["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|site| site["expression"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        expressions,
+        ["api::run", "api_v2::Server.run"].into_iter().collect()
+    );
+    assert_eq!(sites["entries"][0]["caller"], "main");
+    assert_eq!(sites["entries"][0]["source"]["path"], "src/main.rs");
+    assert_eq!(sites["entries"][0]["line"], 3);
+
+    let options = ["--source", "src/api.rs", "--symbol", "run", "--limit", "1"];
+    let first = page(file.path(), &options);
+    assert_eq!(first["results"]["definitions"]["total"], 1);
+    assert_eq!(first["results"]["call_sites"]["total"], 2);
+    assert_eq!(first["results"]["calls"]["total"], 2);
+    assert_eq!(
+        first["results"]["calls"]["entries"][0]["expression"],
+        "prepare"
+    );
+    assert_eq!(first["next_offset"], 1);
+    let second = page(file.path(), &[&options[..], &["--offset", "1"]].concat());
+    assert_eq!(
+        second["results"]["definitions"]["entries"],
+        serde_json::json!([])
+    );
+    assert_eq!(
+        second["results"]["calls"]["entries"][0]["expression"],
+        "finish"
+    );
+    assert!(second["next_offset"].is_null());
+    let output = explore(file.path(), &["--symbol", "run"]);
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("src/main.rs:3") && text.contains("api::run"));
+    assert!(text.contains("same name") && text.contains("src/api.rs:3-6"));
+}
+
+#[test]
+fn explore_groups_possible_next_definitions_before_paging_the_call_expressions() {
+    let file = snapshot();
+    let main = page(file.path(), &["--symbol", "main", "--limit", "1"]);
+    assert_eq!(main["results"]["related"]["total"], 2);
+    let rerun = &main["results"]["related"]["entries"][0];
+    assert_eq!(rerun["name"], "rerun");
+    assert_eq!(rerun["source"]["path"], "src/main.rs");
+    assert_eq!(rerun["source"]["start_line"], 4);
+    let next = page(
+        file.path(),
+        &["--symbol", "main", "--limit", "1", "--offset", "1"],
+    );
+    let run = &next["results"]["related"]["entries"][0];
+    assert_eq!(run["name"], "run");
+    assert_eq!(run["calls"], 2);
+    assert_eq!(run["definitions"], 2);
+    assert!(run["source"].is_null());
+    let external = page(file.path(), &["--symbol", "other"]);
+    assert_eq!(external["results"]["definitions"]["total"], 0);
+    assert_eq!(external["results"]["call_sites"]["total"], 1);
+    assert_eq!(
+        external["results"]["call_sites"]["entries"][0]["owner"],
+        "impl Server"
+    );
+}
+
+#[test]
+fn explore_counts_shared_files_once_and_keeps_each_target_context() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join("src")).unwrap();
+    fs::write(
+        root.path().join("Cargo.toml"),
+        "[package]\nname = \"shared\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    fs::write(root.path().join("src/lib.rs"), "pub mod shared;").unwrap();
+    fs::write(
+        root.path().join("src/main.rs"),
+        "mod shared; fn main() { shared::run(); }",
+    )
+    .unwrap();
+    fs::write(root.path().join("src/shared.rs"), "pub fn run() {}").unwrap();
+    let output = analyze(root.path());
+    assert!(output.status.success(), "{output:?}");
+    let input = root.path().join("saved.json");
+    fs::write(&input, output.stdout).unwrap();
+    let result = page(&input, &["--source", "src/shared.rs"]);
+    assert_eq!(result["summary"]["files"], 3);
+    assert_eq!(result["results"]["modules"]["total"], 2);
+    let targets: std::collections::BTreeSet<_> = result["results"]["definitions"]["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["bin:shared", "lib:shared"].into_iter().collect());
+}
+
+#[test]
+fn explore_reports_incomplete_analysis_and_rejects_invalid_queries() {
+    let file = snapshot();
+    for path in ["../src/api.rs", "src/api", "src/orphan.rs"] {
+        let output = explore(file.path(), &["--source", path, "--json"]);
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(path));
+    }
+    assert_eq!(
+        explore(file.path(), &["--limit", "0"]).status.code(),
+        Some(2)
+    );
+    for name in ["", "api::run", "missing"] {
+        let output = explore(file.path(), &["--symbol", name]);
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
+    }
+    let mut saved: Value = serde_json::from_slice(&fs::read(file.path()).unwrap()).unwrap();
+    saved["diagnostics"] = serde_json::json!(["src/api.rs: syntax error"]);
+    fs::write(file.path(), saved.to_string()).unwrap();
+    let partial = explore(file.path(), &["--json"]);
+    assert_eq!(partial.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&partial.stdout).unwrap();
+    assert_eq!(report["complete"], false);
+    assert_eq!(report["diagnostics"], saved["diagnostics"]);
+    let partial = explore(file.path(), &["--symbol", "missing", "--json"]);
+    assert_eq!(partial.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&partial.stdout).unwrap();
+    assert_eq!(report["diagnostics"], saved["diagnostics"]);
+    assert_eq!(report["results"]["definitions"]["total"], 0);
+    saved["schema_version"] = serde_json::json!(2);
+    fs::write(file.path(), saved.to_string()).unwrap();
+    let invalid = explore(file.path(), &[]);
+    assert_eq!(invalid.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("schema_version"));
+}
+
 #[test]
 fn cargo_targets_modules_interfaces_and_calls_have_source_locations() {
     let root = tempfile::tempdir().unwrap();

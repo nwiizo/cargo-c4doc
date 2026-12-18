@@ -7,6 +7,8 @@ use std::{
 };
 use tree_sitter::{Node, Parser};
 
+pub mod explore;
+
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Analysis {
     pub(crate) schema_version: u32,

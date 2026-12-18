@@ -26,7 +26,10 @@ for translation and multilingual maintenance.
 
 - **New model or architectural changes:** use `cargo c4doc analyze <target> --output <new-analysis.json>`;
   `--package <name>` limits the package selection. Use its `source_root` for later `--root`
-  arguments and inspect `complete` and `diagnostics`. Follow relevant callers, implementations,
+  arguments and inspect `complete` and `diagnostics`. When `explore` is available, use
+  `cargo c4doc explore <new-analysis.json>` for starting files, then `--source <path>`
+  for definitions and imports or `--symbol <name>` for possible call sites. With an
+  older CLI, inspect the same observations in the saved JSON. Follow relevant callers, implementations,
   assets, and configuration; `scan` helps inventory non-Rust inputs. Use
   [Rust modeling](references/rust-modeling.md) for boundary decisions and
   [Model format](references/model.md) when authoring structural fields.
@@ -50,7 +53,7 @@ Load only references needed for the current work.
 Use `cargo c4doc --help` if available. A copied skill does not bundle an executable or
 require a neighboring Cargo project. If the CLI is missing, install from an available
 cargo-c4doc source checkout with `cargo install --locked --path <checkout>`, or from
-crates.io with `cargo install cargo-c4doc --version 0.1.1 --locked`.
+crates.io with `cargo install cargo-c4doc --version 0.1.2 --locked`.
 Rust 1.100 or newer and a C compiler/linker are required. Ensure Cargo's binary
 directory is on PATH. Do not change the target project's dependencies to make the CLI available.
 Check help for `guide` before using reader tasks. Prefer the matching checkout build

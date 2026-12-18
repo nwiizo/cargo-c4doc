@@ -28,25 +28,86 @@ struct Page<'a> {
     sources: Vec<&'a SourceRef>,
 }
 
+pub(crate) struct Index<'a> {
+    elements: BTreeMap<&'a str, &'a Element>,
+    relationships: BTreeMap<&'a str, &'a Relationship>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct Citation<'a> {
+    pub kind: &'static str,
+    pub id: &'a str,
+    pub description: &'a str,
+    pub source: &'a SourceRef,
+}
+
+impl<'a> Index<'a> {
+    pub fn new(model: &'a Model) -> Result<Self> {
+        let report = check::validate_model(model, None);
+        if let Some(error) = report.errors.first() {
+            return Err(Error::Invalid(format!(
+                "{}: {}",
+                error.location, error.message
+            )));
+        }
+        let elements: BTreeMap<_, _> = model.elements.iter().map(|e| (e.id.as_str(), e)).collect();
+        let relationships: BTreeMap<_, _> = model
+            .relationships
+            .iter()
+            .map(|r| (r.id.as_str(), r))
+            .collect();
+        Ok(Self {
+            elements,
+            relationships,
+        })
+    }
+
+    pub fn citations(&self, original: &View) -> Vec<Citation<'a>> {
+        let view = original.projected(&self.elements, &self.relationships);
+        let mut scenario = Vec::new();
+        scenario_events(&view.steps, &mut scenario);
+        let steps = scenario.iter().filter_map(|event| match event {
+            ScenarioEvent::Step(step) => Some(&step.relationship),
+            _ => None,
+        });
+        let nodes = view.elements.iter().flat_map(|id| {
+            let e = self.elements[id.as_str()];
+            e.evidence
+                .sources()
+                .iter()
+                .map(move |source| Citation {
+                    kind: "element",
+                    id: &e.id,
+                    description: &e.description,
+                    source,
+                })
+                .chain(e.mapped_entries().iter().map(move |m| Citation {
+                    kind: "mapping",
+                    id: &e.id,
+                    description: &m.rationale,
+                    source: &m.source,
+                }))
+        });
+        let edges = view.relationships.iter().chain(steps).flat_map(|id| {
+            let r = self.relationships[id.as_str()];
+            r.evidence.sources().iter().map(move |source| Citation {
+                kind: "relationship",
+                id: &r.id,
+                description: &r.description,
+                source,
+            })
+        });
+        nodes.chain(edges).collect()
+    }
+}
+
 /// Return matching pages in authored order. Source matches cover visible citations
 /// and implementation mappings, including interactions inside scenario blocks.
 pub fn lookup<'a>(model: &'a Model, job: Option<&str>, source: Option<&str>) -> Result<Guide<'a>> {
     if let Some(path) = source {
         source::validate_relative(path)?;
     }
-    let report = check::validate_model(model, None);
-    if let Some(error) = report.errors.first() {
-        return Err(Error::Invalid(format!(
-            "{}: {}",
-            error.location, error.message
-        )));
-    }
-    let elements: BTreeMap<_, _> = model.elements.iter().map(|e| (e.id.as_str(), e)).collect();
-    let relationships: BTreeMap<_, _> = model
-        .relationships
-        .iter()
-        .map(|r| (r.id.as_str(), r))
-        .collect();
+    let index = Index::new(model)?;
     let route = if let Some(id) = job {
         let task = model.jobs.iter().find(|j| j.id == id).ok_or_else(|| {
             Error::Invalid(format!(
@@ -60,27 +121,10 @@ pub fn lookup<'a>(model: &'a Model, job: Option<&str>, source: Option<&str>) -> 
     };
     let mut views = Vec::new();
     for original in route {
-        let view = original.projected(&elements, &relationships);
-        let mut scenario = Vec::new();
-        scenario_events(&view.steps, &mut scenario);
-        let steps = scenario.iter().filter_map(|event| match event {
-            ScenarioEvent::Step(step) => Some(&step.relationship),
-            _ => None,
-        });
-        let nodes = view.elements.iter().flat_map(|id| {
-            let e = elements[id.as_str()];
-            e.evidence
-                .sources()
-                .iter()
-                .chain(e.mapped_entries().iter().map(|m| &m.source))
-        });
-        let edges = view
-            .relationships
-            .iter()
-            .chain(steps)
-            .flat_map(|id| relationships[id.as_str()].evidence.sources());
-        let mut sources: Vec<_> = nodes
-            .chain(edges)
+        let mut sources: Vec<_> = index
+            .citations(original)
+            .into_iter()
+            .map(|claim| claim.source)
             .filter(|citation| source.is_none_or(|path| citation.path == path))
             .collect();
         if source.is_some() && sources.is_empty() {

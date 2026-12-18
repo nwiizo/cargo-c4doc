@@ -48,6 +48,29 @@ update the model and regenerate documents. Run `check` and `render --check` sepa
 Only select a new baseline after reviewing the changes. Adding a citation alone does
 not clear an outstanding change between the same observation pair.
 
+## Find the pages to revisit
+
+```sh
+cargo c4doc drift target/c4-before.json target/c4-after.json --review --check
+```
+
+In 0.1.2 and later, `--review` adds a `review` object keyed by exact changed path.
+It reads `docs/c4.json` in the working directory unless you pass `--model PATH`.
+Use the model from before a removal to recover the pages that cited the old path.
+The model must have valid structure. Source freshness is checked separately.
+
+Each path appears once, even if both a Cargo target and its source changed.
+`requires_review` is true if any associated change requires review. `cited` includes
+both evidence and component mappings. `views` lists pages that show the citation
+after applying perspective filters and following nested steps. `jobs` lists reader
+tasks using those pages. IDs retain model order. A cited path with no visible
+page can still matter. Inspect uncited paths for newly introduced responsibilities.
+
+These are file-level matches. Use `explore` with the relevant snapshot, `--symbol NAME`
+and `--model PATH` for [source ranges](explore.md#connecting-to-c4). Review the
+ordinary `changes` and `diagnostics` fields too. The option preserves the original
+exit rules, including failure on incomplete comparisons.
+
 ## Report format
 
 The report uses `schema_version: 1`. Changes are sorted by category and key; paths and
@@ -150,10 +173,3 @@ Integration tests add a binary, modify a cited file, add browser/deployment file
 unlinked tests, remove/move targets, reorder features, and share a file across bin/lib.
 They also exercise malformed/incomplete inputs, incompatible scans, deterministic
 output, exit behavior, and existing-file protection.
-
-In the development checkout, comparison against observations captured before this
-feature found the new `src/drift.rs`, four modified production files, and the informational
-`tests/drift.rs`. The review gate returned 1 even with the previous model supplied.
-A fresh cargo-coupling analysis compared with its earlier stored analysis returned no
-Rust changes and exit 0; auxiliary scans were not supplied for that check. These are
-workflow checks, not a claim that every architecture change can be detected.

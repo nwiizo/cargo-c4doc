@@ -27,20 +27,20 @@ flowchart TB
 
 For each selected production target, analyze passes its source file to RustWalker::file. Follow mod declarations from that file. Tests, examples, benchmarks and build scripts are skipped as starting points.
 
-Look for the file in modules and unlinked\_rust\_files. If traversal stopped, check diagnostics for the first affected path. A file can be unlinked because it is a test or a build input. Check how it enters the build before concluding that it is unused.
+Run cargo c4doc explore target/observations.json --source PATH with the file's path relative to source\_root. If traversal stopped, check diagnostics for the first affected path. An unlinked file may be a test or build input. Check how it enters the build before concluding that it is unused.
 
 ## Elements
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| analyze / Public | Code | Rust function | Loads Cargo metadata and collects target analysis | Observed: [src/rust\_analysis.rs:118–260](../../src/rust_analysis.rs#L118-L260) |
-| RustWalker / Internal | Code | Rust struct / methods | Traverses Rust modules and syntax with source locations | Observed: [src/rust\_analysis.rs:278–285](../../src/rust_analysis.rs#L278-L285); [src/rust\_analysis.rs:300–369](../../src/rust_analysis.rs#L300-L369) |
+| analyze / Public | Code | Rust function | Loads Cargo metadata and collects target analysis | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
+| RustWalker / Internal | Code | Rust struct / methods | Traverses Rust modules and syntax with source locations | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–371](../../src/rust_analysis.rs#L302-L371) |
 
 ## Relationships
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| analyze → RustWalker | Creates target traversal state and invokes file | — | Observed: [src/rust\_analysis.rs:118–260](../../src/rust_analysis.rs#L118-L260) |
+| analyze → RustWalker | Creates target traversal state and invokes file | — | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
 
 ## Your task
 

@@ -28,6 +28,14 @@ A module you expected to see is missing from the Rust analysis.
 
 **Done when** you can tell whether the expected target was selected and locate the module or the next diagnostic to investigate.
 
+### Verify an interaction against the Rust source
+
+You are reviewing the claim that rendering validates the model before publishing any files.
+
+[Where does the model get checked?](components.md) → [What happens when I render a model?](render_flow.md)
+
+**Done when** you can point to the validation call and explain why a validation error prevents publication.
+
 ## Explore the architecture
 
 Follow the views in order, or jump to the question you have.

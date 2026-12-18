@@ -9,6 +9,10 @@ an artifact directory for durable baselines or `target/` for disposable local ch
 cargo c4doc drift before-analysis.json after-analysis.json --model docs/c4.json
 ```
 
+With 0.1.2 or later add `--review` for a per-path list of visible `views` and
+`jobs`. Use the old model to locate references to a removed path. Review
+uncited files and claims outside visible views even if these lists are empty.
+
 For browser, configuration, deployment, and other recognized text files, supply paired
 `--before-scan before-scan.json --after-scan after-scan.json` arguments. Run both scans
 from `analyze.source_root`, with the same limits and ignore rules. Analysis completion
@@ -20,6 +24,9 @@ Modified files remain candidates even if `cited_claims` lists model elements/rel
 `mapped_components` lists component IDs whose implementation mappings include a changed
 path. Read each entry's rationale and check the actual diff against its source range.
 `--model` accepts stale hashes for this whole-path lookup. Use `check` for source validation.
+If the CLI includes `explore`, use `cargo c4doc explore after-analysis.json --source PATH`
+to inspect a newly reachable Rust file. Use the earlier snapshot for removed files.
+Follow up with `--symbol NAME` to locate possible callers, then read the source diff.
 Read affected source and update relevant views and translations. Validate the model with `check`
 for a model review or through `render` when generating updated documents.
 

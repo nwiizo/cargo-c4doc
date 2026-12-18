@@ -34,6 +34,33 @@ For a library-only crate, check whether its host application is within scope. Do
 a server without host requirements. If a hypothetical host is necessary, mark it `inferred`
 and explain the assumption; focus on useful Component and Code views.
 
+## Trace one interaction
+
+Start with a command or request the reader cares about. Save the analysis once. With
+a build that lists `explore` in its help, use the same file for each step.
+
+```sh
+cargo c4doc explore analysis.json
+cargo c4doc explore analysis.json --source src/main.rs
+cargo c4doc explore analysis.json --symbol main --json
+```
+
+Use the actual target source and an unqualified item name. In symbol results, inspect
+`related` for names with definitions in the snapshot, `calls` for expressions inside
+the selected definitions and `call_sites` for possible callers. Follow `next_offset`
+with `--offset` until it is null when coverage matters. Adding `--source` narrows the
+definitions and their calls. Possible callers still span the snapshot.
+
+For an existing model, add `--model docs/c4.json`. Follow `model_matches` to the
+visible claims, pages and jobs. A `hash_mismatch` identifies a path to review.
+Recheck the source range before using it. An empty list can mean the relevant
+behavior is absent from the model or outside the selected views.
+
+Read the imports, receiver type, guards and error paths in the current source before
+describing a relationship. A name can have one local definition and still refer to
+a dependency. Confirm both ends, cite the inspected ranges and state the condition
+under which the interaction happens. If it remains ambiguous, preserve the uncertainty.
+
 ## Ownership, data stores, and groupings
 
 System boundaries express a useful software offering and responsibility for it. Repository,
