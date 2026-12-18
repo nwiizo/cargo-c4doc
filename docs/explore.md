@@ -20,7 +20,7 @@ cargo c4doc guide --job verify_render
 Open the `render::documents` call in [command dispatch](../src/main.rs).
 Follow it to [the definition](../src/render.rs), which checks the model before
 building any documents. The `?` in the caller explains why an error prevents
-publication. Compare that condition to the [sequence](../examples/docs/render_flow.md).
+publication. Compare that condition to the [sequence](c4doc/render_flow.md).
 
 Try `--symbol lookup` next. Two modules define that name. Add
 `--source src/render/guide.rs` to focus on navigation. Inspect the full expressions

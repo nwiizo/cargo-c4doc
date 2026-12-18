@@ -33,7 +33,8 @@ jobs:
           export PATH="$RUNNER_TEMP/c4doc-install/bin:$PATH"
           cargo c4doc --version
           cargo c4doc guide --job update_guide --source src/render.rs --json
-          cargo c4doc render --output examples/docs --check
+          cargo c4doc check --root "$package_dir"
+          cargo c4doc render --root "$package_dir" --check
 
   test:
     name: Test (${{ matrix.os }}, Rust ${{ matrix.toolchain }})

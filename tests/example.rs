@@ -6,15 +6,7 @@ use std::process::Command;
 fn bundled_documents_match_the_model_and_current_source() {
     let result = Command::new(env!("CARGO_BIN_EXE_cargo-c4doc"))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .args([
-            "render",
-            "docs/c4.json",
-            "--root",
-            ".",
-            "--output",
-            "examples/docs",
-            "--check",
-        ])
+        .args(["render", "--check"])
         .output()
         .unwrap();
     assert!(

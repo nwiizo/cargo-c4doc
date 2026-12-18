@@ -85,6 +85,19 @@ fn save_model(root: &Path, value: &Value) {
     .unwrap();
 }
 
+#[cfg(unix)]
+#[test]
+fn scan_does_not_map_a_literal_backslash_to_another_file() {
+    let root = fixture();
+    fs::write(root.path().join(r"src\main.rs"), "fn unrelated() {}").unwrap();
+    let output = cli(root.path(), &["scan"]);
+    success(&output);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["files"].as_array().unwrap().len(), 1);
+    assert_eq!(report["files"][0]["path"], "src/main.rs");
+    assert_eq!(report["skipped"][0]["path"], r"src\main.rs");
+}
+
 #[test]
 fn scan_respects_ignores_and_reports_bounded_text_inventory() {
     let root = fixture();

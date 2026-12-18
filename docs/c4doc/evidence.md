@@ -17,7 +17,7 @@ Source digests cover the complete file. After a source changes, inspect the affe
 | Element: Document rendering | Observed: [src/render.rs:10–313](../../src/render.rs#L10-L313); [src/render/guide.rs:44–167](../../src/render/guide.rs#L44-L167) |
 | Element: Output publication | Observed: [src/output.rs:19–46](../../src/output.rs#L19-L46); [src/output.rs:88–162](../../src/output.rs#L88-L162) |
 | Element: analyze | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
-| Element: RustWalker | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–371](../../src/rust_analysis.rs#L302-L371) |
+| Element: RustWalker | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–376](../../src/rust_analysis.rs#L302-L376); [src/rust\_analysis.rs:452–536](../../src/rust_analysis.rs#L452-L536) |
 | Element: Developer workstation | **Inferred**: Illustrates local CLI execution; no specific host or production environment was investigated. |
 | Element: CLI process | **Inferred**: Represents one CLI invocation to demonstrate deployment notation. |
 | Relationship: Requests analysis, change review, model validation, and documentation | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |

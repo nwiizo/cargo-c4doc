@@ -19,14 +19,14 @@ cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all --all-targets
 cargo +1.100.0 test --locked --all --all-targets
-cargo run --locked -- render docs/c4.json --root . --output examples/docs --check
+cargo run --locked -- render --check
 cargo package --list --locked
 cargo publish --dry-run --locked
 ```
 
 Install Rust 1.100.0 with rustup if needed for the minimum-version check. Review the package
 list: it must include source, tests, the example model and generated documents (including
-`examples/docs/.c4doc-manifest.json`), the entire skill, README, and license. Local build
+`docs/c4doc/.c4doc-manifest.json`), the entire skill, README, and license. Local build
 output and agent configuration are excluded by the manifest's inclusion list. Cargo also
 includes its normalized manifest and package metadata. See Cargo's
 [packaging documentation](https://doc.rust-lang.org/cargo/commands/cargo-package.html).
@@ -39,7 +39,7 @@ cargo test --locked --all --all-targets --manifest-path target/package/cargo-c4d
 cargo install --path target/package/cargo-c4doc-0.1.2 --locked --root target/install-check
 ./target/install-check/bin/cargo-c4doc --version
 ./target/install-check/bin/cargo-c4doc guide --job update_guide --source src/render.rs --json
-./target/install-check/bin/cargo-c4doc render --output examples/docs --check
+./target/install-check/bin/cargo-c4doc render --root target/package/cargo-c4doc-0.1.2 --check
 ```
 
 On Windows, the executable has an `.exe` suffix. The CI package job performs these checks

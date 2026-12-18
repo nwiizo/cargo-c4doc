@@ -79,7 +79,7 @@
             "path": "src/rust_analysis.rs",
             "start_line": 130,
             "end_line": 154,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           }
         ]
       }
@@ -141,7 +141,7 @@
             "path": "src/rust_analysis.rs",
             "start_line": 120,
             "end_line": 262,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           },
           {
             "path": "src/rust_analysis/explore.rs",
@@ -239,7 +239,7 @@
               "path": "src/source.rs",
               "start_line": 56,
               "end_line": 81,
-              "sha256": "e09e52bcd8b7415b152e9b33fcb853f0346e90814fa350f91b8d2029f2effb90"
+              "sha256": "b48c1ca79e6c071e51883bb365b1408c1956ed2055703c22b3e2f78b462318de"
             },
             "rationale": "Opens the repository-relative source and counts the lines used for range checks."
           }
@@ -325,7 +325,7 @@
             "path": "src/rust_analysis.rs",
             "start_line": 120,
             "end_line": 262,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           }
         ]
       },
@@ -345,13 +345,19 @@
             "path": "src/rust_analysis.rs",
             "start_line": 280,
             "end_line": 287,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           },
           {
             "path": "src/rust_analysis.rs",
             "start_line": 302,
-            "end_line": 371,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "end_line": 376,
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
+          },
+          {
+            "path": "src/rust_analysis.rs",
+            "start_line": 452,
+            "end_line": 536,
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           }
         ]
       },
@@ -413,7 +419,7 @@
             "path": "src/rust_analysis.rs",
             "start_line": 130,
             "end_line": 154,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           }
         ]
       }
@@ -431,7 +437,7 @@
             "path": "src/rust_analysis.rs",
             "start_line": 130,
             "end_line": 154,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           }
         ]
       }
@@ -568,7 +574,7 @@
             "path": "src/rust_analysis.rs",
             "start_line": 120,
             "end_line": 262,
-            "sha256": "80d325807ab598be59c9fe063dc90b13f77e1dbfbfc0dc5ccadc6d9bf343456c"
+            "sha256": "a39899d2f892c38e0f216e97efb58a4cfa231ef701c4eb85763fbf18aeaaa8c9"
           }
         ]
       }
@@ -658,7 +664,7 @@
         "Follow the model from Command dispatch to Document rendering. The return arrow carries documents prepared in memory; saving happens afterward through Output publication.",
         "Open the call site for render::documents in src/main.rs. The ? operator returns an error to the caller before output::publish can run. The sequence shows the path where rendering succeeds.",
         "Both branches assume validation succeeds. If a citation is stale, read the changed source, revise the claim and use cargo c4doc cite to refresh its range and hash. If publication finds manual edits, render to a fresh directory, compare the two copies and preserve those edits outside the generated directory before replacing it.",
-        "In this checkout, run cargo c4doc render --output examples/docs and repeat with --check. For a project using the standard docs/c4doc directory, use cargo c4doc render and cargo c4doc render --check."
+        "Run cargo c4doc render --check to verify docs/c4doc without writing. After reviewing changes to the sources and docs/c4.json, run cargo c4doc render and repeat the check."
       ],
       "elements": [
         "dispatch",

@@ -339,6 +339,81 @@ fn missing_modules_and_parse_errors_are_reported_as_incomplete_analysis() {
 }
 
 #[test]
+fn explicit_and_raw_modules_follow_the_compilers_child_directories() {
+    let root = tempfile::tempdir().unwrap();
+    let src = root.path().join("src");
+    fs::create_dir_all(src.join("backend/entry")).unwrap();
+    fs::create_dir_all(src.join("type/async")).unwrap();
+    fs::write(
+        root.path().join("Cargo.toml"),
+        "[package]\nname = \"paths\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    fs::write(
+        src.join("lib.rs"),
+        "#[path = \"backend/entry.rs\"] pub mod api;\n#[cfg_attr(unix, doc = \"A path example\")] pub mod r#type;",
+    )
+    .unwrap();
+    fs::write(src.join("backend/entry.rs"), "pub mod service;").unwrap();
+    fs::write(src.join("backend/service.rs"), "pub fn serve() {}").unwrap();
+    fs::write(
+        src.join("backend/entry/service.rs"),
+        "pub fn unrelated() {}",
+    )
+    .unwrap();
+    fs::write(src.join("type.rs"), "pub mod r#async { pub mod task; }").unwrap();
+    fs::write(src.join("type/async/task.rs"), "pub fn task() {}").unwrap();
+    let output = analyze(root.path());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(output.status.success(), "{}", report["diagnostics"]);
+    assert_eq!(
+        report["unlinked_rust_files"],
+        serde_json::json!(["src/backend/entry/service.rs"])
+    );
+    let items = report["items"].as_array().unwrap();
+    assert!(
+        items
+            .iter()
+            .any(|i| i["name"] == "serve" && i["source"]["path"] == "src/backend/service.rs")
+    );
+    assert!(
+        items
+            .iter()
+            .any(|i| i["module"] == "crate::r#type::r#async::task"
+                && i["source"]["path"] == "src/type/async/task.rs")
+    );
+}
+
+#[test]
+fn conditional_inline_module_paths_are_incomplete_even_when_a_default_file_exists() {
+    let root = tempfile::tempdir().unwrap();
+    let src = root.path().join("src");
+    fs::create_dir_all(src.join("api")).unwrap();
+    fs::write(
+        root.path().join("Cargo.toml"),
+        "[package]\nname = \"conditional\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    fs::write(
+        src.join("lib.rs"),
+        "#[cfg_attr(unix, path = \"other\")] mod api { mod child; }",
+    )
+    .unwrap();
+    fs::write(src.join("api/child.rs"), "fn unrelated() {}").unwrap();
+    let output = analyze(root.path());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(report["complete"], false);
+    assert!(
+        report["diagnostics"][0]
+            .as_str()
+            .unwrap()
+            .contains("conditional #[path]")
+    );
+    assert!(report["items"].as_array().unwrap().is_empty());
+}
+
+#[test]
 fn explicit_module_paths_and_feature_guards_remain_visible() {
     let root = tempfile::tempdir().unwrap();
     fs::create_dir(root.path().join("src")).unwrap();

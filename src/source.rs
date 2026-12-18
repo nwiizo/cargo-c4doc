@@ -180,7 +180,7 @@ pub fn scan(root: &Path, max_files: usize, max_bytes: u64) -> Result<Inventory> 
             "File inventory only: no semantic analysis, dependency inference, or source contents.",
             "Respects .gitignore/.ignore, including outside Git; hidden paths, symlinks, build and vendor directories are excluded.",
             "Only recognized UTF-8 source, manifest, and documentation files are included. This is not a secret scanner.",
-            "Ignored, hidden, unsupported, and pruned paths are not enumerated in skipped; read failures and size limits are.",
+            "Skipped includes read failures, size limits and paths that cannot be cited. Ignored, hidden, unsupported and pruned files are omitted.",
         ].into_iter().map(String::from).collect(),
     };
     let walker = WalkBuilder::new(root)
@@ -221,16 +221,18 @@ pub fn scan(root: &Path, max_files: usize, max_bytes: u64) -> Result<Inventory> 
             .map_err(|e| Error::Invalid(e.to_string()))?
             .to_str()
             .ok_or_else(|| Error::Invalid("non-UTF-8 source path".into()))?
-            .replace('\\', "/");
-        let info = read_bounded(entry.path(), max_bytes).and_then(|bytes| {
-            Ok(FileInfo {
-                path: path.clone(),
-                language: language.into(),
-                lines: line_count(&bytes)?,
-                bytes: bytes.len() as u64,
-                sha256: digest(&bytes),
-            })
-        });
+            .replace(std::path::MAIN_SEPARATOR, "/");
+        let info = validate_relative(&path)
+            .and_then(|()| read_bounded(entry.path(), max_bytes))
+            .and_then(|bytes| {
+                Ok(FileInfo {
+                    path: path.clone(),
+                    language: language.into(),
+                    lines: line_count(&bytes)?,
+                    bytes: bytes.len() as u64,
+                    sha256: digest(&bytes),
+                })
+            });
         match info {
             Ok(info) => inventory.files.push(info),
             Err(error) => inventory.skipped.push(Skipped {

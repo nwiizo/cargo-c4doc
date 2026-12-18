@@ -37,7 +37,7 @@ Open the call site for render::documents in src/main.rs. The ? operator returns 
 
 Both branches assume validation succeeds. If a citation is stale, read the changed source, revise the claim and use cargo c4doc cite to refresh its range and hash. If publication finds manual edits, render to a fresh directory, compare the two copies and preserve those edits outside the generated directory before replacing it.
 
-In this checkout, run cargo c4doc render --output examples/docs and repeat with --check. For a project using the standard docs/c4doc directory, use cargo c4doc render and cargo c4doc render --check.
+Run cargo c4doc render --check to verify docs/c4doc without writing. After reviewing changes to the sources and docs/c4.json, run cargo c4doc render and repeat the check.
 
 ## Elements
 

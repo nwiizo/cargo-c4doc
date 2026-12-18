@@ -16,8 +16,7 @@ include = [
     "/README.md",
     "/src/**",
     "/tests/**",
-    "/examples/**",
-    "/examples/docs/.c4doc-manifest.json",
+    "/docs/c4doc/.c4doc-manifest.json",
     "/skills/c4-rust-docs/**",
     "/docs/**",
 ]

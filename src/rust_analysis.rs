@@ -217,7 +217,7 @@ pub fn analyze(path: &Path, package: Option<&str>) -> Result<Analysis> {
                 package: &package.name,
                 target: &target_id,
             };
-            walker.file(&relative, "crate", &[], 0);
+            walker.file(&relative, "crate", &[], None, 0);
             targets.push(Target {
                 name: target.name,
                 kind: target.kind,
@@ -272,7 +272,7 @@ fn relative(root: &Path, path: &Path) -> Result<String> {
     let relative = relative
         .to_str()
         .ok_or_else(|| Error::Invalid("non-UTF-8 Rust source path".into()))?
-        .replace('\\', "/");
+        .replace(std::path::MAIN_SEPARATOR, "/");
     source::validate_relative(&relative)?;
     Ok(relative)
 }
@@ -299,7 +299,14 @@ struct Context<'a> {
 }
 
 impl RustWalker<'_> {
-    fn file(&mut self, file: &str, module: &str, attributes: &[String], depth: usize) {
+    fn file(
+        &mut self,
+        file: &str,
+        module: &str,
+        attributes: &[String],
+        child_dir: Option<&Path>,
+        depth: usize,
+    ) {
         if depth > 32 || self.active.contains(file) {
             self.analysis
                 .diagnostics
@@ -332,13 +339,11 @@ impl RustWalker<'_> {
             ));
         }
         let hash = source::digest(&bytes);
-        let path = Path::new(file);
-        let parent = path.parent().unwrap_or(Path::new(""));
-        let module_dir = if depth == 0 || path.file_name().is_some_and(|name| name == "mod.rs") {
-            parent.to_owned()
-        } else {
-            parent.join(path.file_stem().unwrap_or_default())
-        };
+        // Crate roots and files loaded via #[path] own their parent directory.
+        // Ordinary foo.rs and foo/mod.rs declarations both use foo/ for children.
+        let module_dir = child_dir
+            .or_else(|| Path::new(file).parent())
+            .unwrap_or(Path::new(""));
         self.analysis.modules.push(Module {
             package: self.package.into(),
             target: self.target.into(),
@@ -360,7 +365,7 @@ impl RustWalker<'_> {
                 text,
                 digest: &hash,
                 module,
-                module_dir: &module_dir,
+                module_dir,
                 file_scope: true,
                 owner: None,
                 attributes,
@@ -450,13 +455,22 @@ impl RustWalker<'_> {
         };
         let name = node_text(name, context.text);
         let module = format!("{}::{name}", context.module);
-        let explicit = attributes.iter().find_map(|attribute| {
+        // Preserve the written identifier in observations, but resolve r#type as type.rs.
+        let name = name.strip_prefix("r#").unwrap_or(name);
+        let mut explicit = None;
+        for attribute in attributes {
             let compact: String = attribute.chars().filter(|c| !c.is_whitespace()).collect();
-            compact
-                .starts_with("#[path=")
-                .then(|| attribute.split('"').nth(1))
-                .flatten()
-        });
+            if compact.starts_with("#[cfg_attr(") && compact.contains(",path=") {
+                self.analysis.diagnostics.push(format!(
+                    "{}: conditional #[path] for {module} requires review",
+                    context.file
+                ));
+                return;
+            }
+            if compact.starts_with("#[path=") {
+                explicit = attribute.split('"').nth(1);
+            }
+        }
         let explicit_base = if context.file_scope {
             Path::new(context.file).parent().unwrap_or(Path::new(""))
         } else {
@@ -485,24 +499,13 @@ impl RustWalker<'_> {
             );
             return;
         }
-        if attributes
-            .iter()
-            .any(|attribute| attribute.contains("cfg_attr") && attribute.contains("path"))
-        {
-            self.analysis.diagnostics.push(format!(
-                "{}: conditional #[path] for {module} requires review",
-                context.file
-            ));
-            return;
-        }
-        let candidates = if let Some(path) = explicit {
+        let (candidates, child_dir) = if let Some(path) = explicit {
             // At file scope, #[path] is relative to the declaring file, not foo/ for foo.rs.
-            vec![explicit_base.join(path)]
+            (vec![explicit_base.join(path)], None)
         } else {
-            vec![
-                context.module_dir.join(format!("{name}.rs")),
-                context.module_dir.join(name).join("mod.rs"),
-            ]
+            let directory = context.module_dir.join(name);
+            let file = context.module_dir.join(format!("{name}.rs"));
+            (vec![file, directory.join("mod.rs")], Some(directory))
         };
         let existing: Vec<_> = candidates
             .iter()
@@ -523,7 +526,13 @@ impl RustWalker<'_> {
             return;
         };
         let path = path.replace(std::path::MAIN_SEPARATOR, "/");
-        self.file(&path, &module, context.attributes, context.depth + 1);
+        self.file(
+            &path,
+            &module,
+            context.attributes,
+            child_dir.as_deref(),
+            context.depth + 1,
+        );
     }
 
     fn item(&mut self, node: Node<'_>, context: &Context<'_>) {

@@ -34,7 +34,7 @@ Run cargo c4doc explore target/observations.json --source PATH with the file's p
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
 | analyze / Public | Code | Rust function | Loads Cargo metadata and collects target analysis | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
-| RustWalker / Internal | Code | Rust struct / methods | Traverses Rust modules and syntax with source locations | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–371](../../src/rust_analysis.rs#L302-L371) |
+| RustWalker / Internal | Code | Rust struct / methods | Traverses Rust modules and syntax with source locations | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–376](../../src/rust_analysis.rs#L302-L376); [src/rust\_analysis.rs:452–536](../../src/rust_analysis.rs#L452-L536) |
 
 ## Relationships
 

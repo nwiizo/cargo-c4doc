@@ -6,8 +6,8 @@ Start with what someone wants to do. Follow the request across applications, fin
 
 The CLI collects Cargo targets and Rust syntax. A coding agent inspects the code, identifies responsibilities and runtime boundaries, and writes a JSON model. The CLI validates that model and its citations, then generates Markdown and Mermaid.
 
-Read the [tool's own architecture guide](examples/docs/README.md) to see the output, or follow
-[a model through validation and publication](examples/docs/render_flow.md) for one concrete workflow.
+Read the [tool's own architecture guide](docs/c4doc/README.md) to see the output, or follow
+[a model through validation and publication](docs/c4doc/render_flow.md) for one concrete workflow.
 
 ## Find the page that helps with your change
 
@@ -47,7 +47,7 @@ The symbol search connects the `render_checks` relationship to
 `check::validate` inside `documents` and locates the
 `render::documents` call in `src/main.rs`. Read both sites. A failed check returns an
 error, and the caller propagates it before reaching `output::publish`. That explains
-why the [render sequence](examples/docs/render_flow.md) assumes successful validation.
+why the [render sequence](docs/c4doc/render_flow.md) assumes successful validation.
 
 `explore` works from one saved analysis, even without a model or checkout. Use
 `--json` for recorded citations, `--limit` and `--offset` to page through results, and
@@ -86,8 +86,8 @@ cargo c4doc explore target/observations.json --symbol documents --model docs/c4.
 }
 ```
 
-Running `cargo c4doc render --output examples/docs` produces this
-[sequence diagram](examples/docs/render_flow.mmd) from the same model.
+Running `cargo c4doc render` produces this
+[sequence diagram](docs/c4doc/render_flow.mmd) from the same model.
 
 ```mermaid
 ---
@@ -160,7 +160,7 @@ Try the bundled model from the source root before documenting another project:
 
 ```sh
 cargo c4doc check --json
-cargo c4doc render --output examples/docs --check
+cargo c4doc render --check
 ```
 
 Then ask your coding agent:
@@ -209,8 +209,9 @@ update your commands and CI.
 
 `check` and `render` look under `--root` for the default model. Explicit model and
 `--output` paths are relative to your working directory unless absolute. Use the same
-arguments when adding `--check` to a render command. In this checkout the bundled guide
-lives in `examples/docs`, so include `--output examples/docs`.
+arguments when adding `--check` to a render command. This checkout uses the defaults.
+In the v0.1.2 source archive the bundled guide lives in `examples/docs`, so use
+`cargo c4doc render --output examples/docs --check` there.
 
 Copy inspected `items[].source` observations into `evidence.sources` when they support a claim. Verify interactions by reading callers, imports, and implementations. Commands that create JSON output refuse to overwrite existing files.
 
@@ -226,7 +227,7 @@ cargo c4doc render docs/c4.ja.json --root . --output docs/c4doc-ja --check
 `analyze PATH` uses `cargo metadata --format-version 1 --no-deps --offline --locked` and tree-sitter-rust. It does not build the target or execute build.rs, tests, or procedural macros. Cargo follows the target project's toolchain configuration.
 
 - Packages, production targets, and declared dependencies, including aliases, optional flags, features, and platform conditions.
-- Ordinary modules, inline modules, and supported `#[path]` declarations reachable from bin/lib roots.
+- Ordinary modules, inline modules, raw identifiers such as `mod r#type;`, and supported `#[path]` declarations reachable from bin/lib roots.
 - Functions, methods, structs, enums, traits, aliases, written visibility, signatures, attributes, and citations.
 - Imports, extern crates, and syntactic call expressions. Long method chains omit arguments.
 - Unlinked Rust files and diagnostics for parse errors, unexpanded item macros, and other unsupported constructs.
@@ -235,7 +236,7 @@ A package manifest selects that package; a virtual workspace root selects its pa
 
 `complete` means traversal of supported syntax succeeded, not that type resolution or architectural understanding is complete. Incomplete analysis emits JSON and exits with status 1. Test modules and test attributes are skipped; other cfg conditions are retained without evaluation. Macro expansion, dynamic dispatch, function pointers, and conditional module paths require further investigation. Reads are limited to 2 MiB per file and traversal to 32 module levels. Unlinked files may be tests, examples, or generation inputs.
 
-`scan` is an auxiliary inventory. It respects ignore files and excludes hidden files, symlinks, and directories such as target, node_modules, and vendor. Defaults are 5,000 files and 2 MiB per file. It emits line counts and SHA-256 hashes, not contents. Review `truncated`, `skipped`, and `limitations`. It is not a secret scanner.
+`scan` is an auxiliary inventory. It respects ignore files and excludes hidden files, symlinks, and directories such as target, node_modules, and vendor. Defaults are 5,000 files and 2 MiB per file. It emits line counts and SHA-256 hashes, not contents. Review `truncated`, `skipped`, and `limitations`. Paths that cannot be cited, including Unix filenames with a literal backslash, appear in `skipped`. It is not a secret scanner.
 
 Rust analysis does not cover browser-side code or CDN connections. Follow static asset embedding and HTTP routes into HTML, JavaScript, and configuration when modeling a web-enabled Rust application.
 
@@ -354,14 +355,14 @@ Check installed `--help` first. Use `--no-git` only when history is unavailable 
 ## Examples and verification
 
 ```sh
-cargo run --locked -- render docs/c4.json --root . --output examples/docs
-cargo run --locked -- render docs/c4.json --root . --output examples/docs --check
+cargo run --locked -- render
+cargo run --locked -- render --check
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all --all-targets
 ```
 
-The bundled [example documentation](examples/docs/README.md) demonstrates all seven supported views. Its inferred local deployment illustrates notation, not an observed production environment. Real projects should use only views that answer useful questions. Recheck example citations after implementation changes.
+The bundled [example documentation](docs/c4doc/README.md) demonstrates all seven supported views. Its inferred local deployment illustrates notation, not an observed production environment. Real projects should use only views that answer useful questions. Recheck example citations after implementation changes.
 
 CI runs the tests on Linux, macOS, and Windows, checks Rust 1.100 compatibility, and
 checks formatting, Clippy, and the packaged source. See [Releasing](docs/releasing.md)
