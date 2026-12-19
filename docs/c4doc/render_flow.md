@@ -43,7 +43,7 @@ Run cargo c4doc render --check to verify docs/c4doc without writing. After revie
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| Command dispatch | Component | Rust / main.rs | Parses arguments, invokes operations, and returns results | Observed: [src/main.rs:189–378](../../src/main.rs#L189-L378) |
+| Command dispatch | Component | Rust / main.rs | Parses arguments, invokes operations, and returns results | Observed: [src/main.rs:191–380](../../src/main.rs#L191-L380) |
 | Document rendering | Component | Rust / render.rs | Builds reading paths, diagrams and evidence tables | Observed: [src/render.rs:10–313](../../src/render.rs#L10-L313); [src/render/guide.rs:44–167](../../src/render/guide.rs#L44-L167) |
 | C4 model validation<br/>[Implementation](evidence.md#implementation-validation) | Component | Rust / check.rs | Checks hierarchy, views, relationships, and citations | Observed: [src/check.rs:58–327](../../src/check.rs#L58-L327) |
 | Output publication | Component | Rust / filesystem / SHA-256 | Checks for manual edits and saves prepared documents | Observed: [src/output.rs:19–46](../../src/output.rs#L19-L46); [src/output.rs:88–162](../../src/output.rs#L88-L162) |
@@ -54,13 +54,13 @@ Step order and scenario wording are authored by the agent and require review. Ev
 
 | Step | From → To | Interaction | Relationship evidence |
 | --- | --- | --- | --- |
-| 1 | Command dispatch → Document rendering | Submit the model | Observed: [src/main.rs:325–375](../../src/main.rs#L325-L375) |
+| 1 | Command dispatch → Document rendering | Submit the model | Observed: [src/main.rs:327–377](../../src/main.rs#L327-L377) |
 | 2 | Document rendering → C4 model validation | Check C4 consistency and citations | Observed: [src/render.rs:10–23](../../src/render.rs#L10-L23) |
-| 3 | Document rendering → Command dispatch | Return prepared documents | Observed: [src/main.rs:325–375](../../src/main.rs#L325-L375) |
+| 3 | Document rendering → Command dispatch | Return prepared documents | Observed: [src/main.rs:327–377](../../src/main.rs#L327-L377) |
 | | | **If** Check mode | |
-| 4 | Command dispatch → Output publication | Compare the generated files with the existing guide | Observed: [src/main.rs:366–374](../../src/main.rs#L366-L374) |
+| 4 | Command dispatch → Output publication | Compare the generated files with the existing guide | Observed: [src/main.rs:368–376](../../src/main.rs#L368-L376) |
 | | | **Else** Write mode | |
-| 5 | Command dispatch → Output publication | Check for manual edits and save the documents | Observed: [src/main.rs:366–374](../../src/main.rs#L366-L374) |
+| 5 | Command dispatch → Output publication | Check for manual edits and save the documents | Observed: [src/main.rs:368–376](../../src/main.rs#L368-L376) |
 | | | **End block** | |
 
 ## Your task

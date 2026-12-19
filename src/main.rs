@@ -16,6 +16,8 @@ const DEFAULT_MODEL: &str = "docs/c4.json";
 #[derive(Parser)]
 #[command(
     version,
+    propagate_version = true,
+    after_long_help = "Trace a proposed change\n  cargo c4doc guide --source src/main.rs\n  cargo c4doc analyze . --output observations.json\n  cargo c4doc explore observations.json --source src/main.rs\n\nUse guide for a modeled page and explore for observed definitions and calls.",
     about = "Evidence-backed C4 documentation for coding agents",
     long_about = "Collect source evidence, compare observations, validate a C4 model, and generate Markdown + Mermaid. Use explore to investigate saved Rust observations and guide to find modeled pages. No LLM calls or repository code execution.\n\nExit codes: 0 success, 1 invalid input/incomplete analysis/stale output/review gate/I/O failure, 2 invalid command usage."
 )]

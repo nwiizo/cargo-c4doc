@@ -57,7 +57,7 @@ To verify the validation arrow in this checkout, run cargo c4doc analyze . --out
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| Command dispatch | Component | Rust / main.rs | Parses arguments, invokes operations, and returns results | Observed: [src/main.rs:189–378](../../src/main.rs#L189-L378) |
+| Command dispatch | Component | Rust / main.rs | Parses arguments, invokes operations, and returns results | Observed: [src/main.rs:191–380](../../src/main.rs#L191-L380) |
 | Rust structural analysis<br/>[Implementation](evidence.md#implementation-analysis)<br/>[How does analysis reach the Rust modules?](code.md) | Component | Rust / tree-sitter-rust / Cargo metadata | Collects Rust syntax and locates definitions and calls in saved observations | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262); [src/rust\_analysis/explore.rs:204–328](../../src/rust_analysis/explore.rs#L204-L328) |
 | Observation comparison | Component | Rust / drift.rs / persisted JSON | Finds changed targets, metadata, and source files requiring architecture review | Observed: [src/drift.rs:349–498](../../src/drift.rs#L349-L498) |
 | C4 model validation<br/>[Implementation](evidence.md#implementation-validation) | Component | Rust / check.rs | Checks hierarchy, views, relationships, and citations | Observed: [src/check.rs:58–327](../../src/check.rs#L58-L327) |
@@ -68,12 +68,12 @@ To verify the validation arrow in this checkout, run cargo c4doc analyze . --out
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| Command dispatch → Rust structural analysis | Collects or explores Rust observations | — | Observed: [src/main.rs:191–222](../../src/main.rs#L191-L222) |
-| Command dispatch → Observation comparison | Compares saved observations and optionally applies the review gate | — | Observed: [src/main.rs:244–264](../../src/main.rs#L244-L264) |
-| Command dispatch → C4 model validation | Requests model diagnostics | — | Observed: [src/main.rs:282–324](../../src/main.rs#L282-L324) |
-| Command dispatch → Document rendering | Builds documents from a validated model | — | Observed: [src/main.rs:325–375](../../src/main.rs#L325-L375) |
+| Command dispatch → Rust structural analysis | Collects or explores Rust observations | — | Observed: [src/main.rs:193–224](../../src/main.rs#L193-L224) |
+| Command dispatch → Observation comparison | Compares saved observations and optionally applies the review gate | — | Observed: [src/main.rs:246–266](../../src/main.rs#L246-L266) |
+| Command dispatch → C4 model validation | Requests model diagnostics | — | Observed: [src/main.rs:284–326](../../src/main.rs#L284-L326) |
+| Command dispatch → Document rendering | Builds documents from a validated model | — | Observed: [src/main.rs:327–377](../../src/main.rs#L327-L377) |
 | Document rendering → C4 model validation | Validates the model and citations before rendering | — | Observed: [src/render.rs:10–23](../../src/render.rs#L10-L23) |
-| Command dispatch → Output publication | Saves documents or compares them with existing output | — | Observed: [src/main.rs:366–374](../../src/main.rs#L366-L374) |
+| Command dispatch → Output publication | Saves documents or compares them with existing output | — | Observed: [src/main.rs:368–376](../../src/main.rs#L368-L376) |
 
 ## Your task
 

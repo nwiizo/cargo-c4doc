@@ -31,14 +31,14 @@ This view focuses on the author's decisions. The Container view shows the extern
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
-| cargo-c4doc<br/>[What do I need to run?](containers.md)<br/>[How could a local CLI instance be shown?](deployment.md) | Software system | — | Supports Rust C4 documentation through analysis, change review, validation, and rendering | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–27](../../src/main.rs#L16-L27) |
+| cargo-c4doc<br/>[What do I need to run?](containers.md)<br/>[How could a local CLI instance be shown?](deployment.md) | Software system | — | Supports Rust C4 documentation through analysis, change review, validation, and rendering | Observed: [src/main.rs:29–162](../../src/main.rs#L29-L162) |
 
 ## Relationships
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| Documentation author → cargo-c4doc | Requests analysis, change review, model validation, and documentation | — | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Documentation author → cargo-c4doc | Requests analysis, change review, model validation, and documentation | — | Observed: [src/main.rs:29–162](../../src/main.rs#L29-L162) |
 
 ## Your task
 

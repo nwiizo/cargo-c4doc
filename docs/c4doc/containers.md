@@ -35,15 +35,15 @@ Run cargo c4doc analyze . and check complete and diagnostics. For a new guide, u
 
 | Name | Kind | Technology | Responsibility | Evidence |
 | --- | --- | --- | --- | --- |
-| Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
-| cargo-c4doc CLI<br/>[Where does the model get checked?](components.md)<br/>[What happens when I render a model?](render_flow.md) | Container | Rust / clap | Runs subcommands and emits JSON, documents, and diagnostics | Observed: [src/main.rs:189–396](../../src/main.rs#L189-L396) |
+| Documentation author | Person | — | Reviews source and describes the architecture with a coding agent | Observed: [src/main.rs:16–27](../../src/main.rs#L16-L27) |
+| cargo-c4doc CLI<br/>[Where does the model get checked?](components.md)<br/>[What happens when I render a model?](render_flow.md) | Container | Rust / clap | Runs subcommands and emits JSON, documents, and diagnostics | Observed: [src/main.rs:191–398](../../src/main.rs#L191-L398) |
 | Cargo | Software system | — | Reports workspace packages and their targets | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
 
 ## Relationships
 
 | From → To | Interaction | Technology | Evidence |
 | --- | --- | --- | --- |
-| Documentation author → cargo-c4doc CLI | Supplies arguments and models, then reads results | Command line / JSON / Markdown | Observed: [src/main.rs:189–396](../../src/main.rs#L189-L396) |
+| Documentation author → cargo-c4doc CLI | Supplies arguments and models, then reads results | Command line / JSON / Markdown | Observed: [src/main.rs:191–398](../../src/main.rs#L191-L398) |
 | cargo-c4doc CLI → Cargo | Requests target metadata during analysis | cargo metadata / JSON | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
 
 ## Your task

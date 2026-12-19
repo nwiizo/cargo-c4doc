@@ -6,11 +6,11 @@ Source digests cover the complete file. After a source changes, inspect the affe
 
 | Claim | Status and references |
 | --- | --- |
-| Element: Documentation author | Observed: [src/main.rs:16–25](../../src/main.rs#L16-L25) |
-| Element: cargo-c4doc | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Element: Documentation author | Observed: [src/main.rs:16–27](../../src/main.rs#L16-L27) |
+| Element: cargo-c4doc | Observed: [src/main.rs:29–162](../../src/main.rs#L29-L162) |
 | Element: Cargo | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
-| Element: cargo-c4doc CLI | Observed: [src/main.rs:189–396](../../src/main.rs#L189-L396) |
-| Element: Command dispatch | Observed: [src/main.rs:189–378](../../src/main.rs#L189-L378) |
+| Element: cargo-c4doc CLI | Observed: [src/main.rs:191–398](../../src/main.rs#L191-L398) |
+| Element: Command dispatch | Observed: [src/main.rs:191–380](../../src/main.rs#L191-L380) |
 | Element: Rust structural analysis | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262); [src/rust\_analysis/explore.rs:204–328](../../src/rust_analysis/explore.rs#L204-L328) |
 | Element: Observation comparison | Observed: [src/drift.rs:349–498](../../src/drift.rs#L349-L498) |
 | Element: C4 model validation | Observed: [src/check.rs:58–327](../../src/check.rs#L58-L327) |
@@ -20,16 +20,16 @@ Source digests cover the complete file. After a source changes, inspect the affe
 | Element: RustWalker | Observed: [src/rust\_analysis.rs:280–287](../../src/rust_analysis.rs#L280-L287); [src/rust\_analysis.rs:302–376](../../src/rust_analysis.rs#L302-L376); [src/rust\_analysis.rs:452–536](../../src/rust_analysis.rs#L452-L536) |
 | Element: Developer workstation | **Inferred**: Illustrates local CLI execution; no specific host or production environment was investigated. |
 | Element: CLI process | **Inferred**: Represents one CLI invocation to demonstrate deployment notation. |
-| Relationship: Requests analysis, change review, model validation, and documentation | Observed: [src/main.rs:27–160](../../src/main.rs#L27-L160) |
+| Relationship: Requests analysis, change review, model validation, and documentation | Observed: [src/main.rs:29–162](../../src/main.rs#L29-L162) |
 | Relationship: Requests the project's packages and targets | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
 | Relationship: Requests target metadata during analysis | Observed: [src/rust\_analysis.rs:130–154](../../src/rust_analysis.rs#L130-L154) |
-| Relationship: Supplies arguments and models, then reads results | Observed: [src/main.rs:189–396](../../src/main.rs#L189-L396) |
-| Relationship: Collects or explores Rust observations | Observed: [src/main.rs:191–222](../../src/main.rs#L191-L222) |
-| Relationship: Compares saved observations and optionally applies the review gate | Observed: [src/main.rs:244–264](../../src/main.rs#L244-L264) |
-| Relationship: Requests model diagnostics | Observed: [src/main.rs:282–324](../../src/main.rs#L282-L324) |
-| Relationship: Builds documents from a validated model | Observed: [src/main.rs:325–375](../../src/main.rs#L325-L375) |
+| Relationship: Supplies arguments and models, then reads results | Observed: [src/main.rs:191–398](../../src/main.rs#L191-L398) |
+| Relationship: Collects or explores Rust observations | Observed: [src/main.rs:193–224](../../src/main.rs#L193-L224) |
+| Relationship: Compares saved observations and optionally applies the review gate | Observed: [src/main.rs:246–266](../../src/main.rs#L246-L266) |
+| Relationship: Requests model diagnostics | Observed: [src/main.rs:284–326](../../src/main.rs#L284-L326) |
+| Relationship: Builds documents from a validated model | Observed: [src/main.rs:327–377](../../src/main.rs#L327-L377) |
 | Relationship: Validates the model and citations before rendering | Observed: [src/render.rs:10–23](../../src/render.rs#L10-L23) |
-| Relationship: Saves documents or compares them with existing output | Observed: [src/main.rs:366–374](../../src/main.rs#L366-L374) |
+| Relationship: Saves documents or compares them with existing output | Observed: [src/main.rs:368–376](../../src/main.rs#L368-L376) |
 | Relationship: Creates target traversal state and invokes file | Observed: [src/rust\_analysis.rs:120–262](../../src/rust_analysis.rs#L120-L262) |
 
 <a id="implementation-analysis"></a>
